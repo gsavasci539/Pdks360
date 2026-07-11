@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #2196f3;
+  --color-secondary: #e91e63;
+  --color-background: #ffffff;
+  --color-text: #000000;
+}
+
+.dark {
+  --color-primary: #2196f3;
+  --color-secondary: #e91e63;
+  --color-background: #121212;
+  --color-text: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  font-family: 'Roboto', sans-serif;
+  background-color: var(--color-background);
+  color: var(--color-text);
+}
