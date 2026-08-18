@@ -7,14 +7,12 @@ interface AvatarProps {
   name?: string;
   uri?: string;
   size?: 'small' | 'medium' | 'large' | 'xlarge';
-  className?: string;
 }
 
 export const Avatar: React.FC<AvatarProps> = ({
   name = '',
   uri,
   size = 'medium',
-  className = '',
 }) => {
   const { colors } = useTheme();
 
@@ -35,13 +33,13 @@ export const Avatar: React.FC<AvatarProps> = ({
   };
 
   const getAvatarColor = (name: string) => {
-    const colors = ['#2196f3', '#e91e63', '#4caf50', '#ff9800', '#9c27b0', '#00bcd4'];
+    const avatarColors = [colors.primary, colors.secondary, colors.success, colors.warning, colors.info, colors.error];
     let hash = 0;
     for (let i = 0; i < name.length; i++) {
       hash = name.charCodeAt(i) + ((hash << 5) - hash);
     }
-    const index = Math.abs(hash) % colors.length;
-    return colors[index];
+    const index = Math.abs(hash) % avatarColors.length;
+    return avatarColors[index];
   };
 
   if (uri) {
@@ -49,7 +47,6 @@ export const Avatar: React.FC<AvatarProps> = ({
       <Image
         source={{ uri }}
         style={[styles.avatar, { width, height, borderRadius: width / 2 }]}
-        className={className}
       />
     );
   }
@@ -64,7 +61,6 @@ export const Avatar: React.FC<AvatarProps> = ({
         styles.placeholder,
         { width, height, borderRadius: width / 2, backgroundColor: avatarColor },
       ]}
-      className={className}
     >
       <Text style={[styles.text, { fontSize, color: '#ffffff' }]}>{initials}</Text>
     </View>

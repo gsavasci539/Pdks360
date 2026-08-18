@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input } from '@/components/ui';
 import { departmentsAPI } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function DepartmentsScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -100,16 +102,20 @@ export default function DepartmentsScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <View className="flex-row justify-between items-start">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-white text-xl font-bold">Departmanlar</Text>
-            <Text className="text-white/80 mt-1">Departman yönetimi</Text>
+            <Text style={styles.headerTitle}>Departmanlar</Text>
+            <Text style={styles.headerSubtitle}>Departman yönetimi</Text>
           </View>
           <TouchableOpacity
             onPress={() => setShowForm(true)}
-            className="bg-white/20 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={24} color="white" />
           </TouchableOpacity>
@@ -117,9 +123,9 @@ export default function DepartmentsScreen() {
       </View>
 
       {showForm && (
-        <View className="px-4 -mt-4">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {editMode ? 'Departman Güncelle' : 'Yeni Departman'}
             </Text>
             <Input
@@ -127,66 +133,160 @@ export default function DepartmentsScreen() {
               value={departmentName}
               onChangeText={setDepartmentName}
               icon="business"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
-            <View className="flex-row gap-3">
+            <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
               <Button
                 title="İptal"
                 onPress={handleCancel}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title={editMode ? 'Güncelle' : 'Ekle'}
                 onPress={handleSubmit}
                 loading={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
         </View>
       )}
 
-      <View className="px-4 mt-6 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Departman Listesi ({departments?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : departments?.length > 0 ? (
           departments.map((department: any, index: number) => (
-            <Card key={department.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center flex-1">
-                  <View className="w-10 h-10 bg-purple-100 rounded-full items-center justify-center">
-                    <MaterialIcons name="account-tree" size={20} color="#9c27b0" />
+            <Card key={department.ID || index} shadow="sm">
+              <View style={styles.departmentHeader}>
+                <View style={styles.departmentInfo}>
+                  <View style={[styles.departmentIcon, { backgroundColor: `${colors.primary}20`, borderRadius: borderRadius.round }]}>
+                    <MaterialIcons name="account-tree" size={20} color={colors.primary} />
                   </View>
-                  <View className="ml-3">
-                    <Text className="font-semibold text-gray-900">{department.DepartmentName}</Text>
+                  <View style={styles.departmentDetails}>
+                    <Text style={[styles.departmentName, { color: colors.text }]}>{department.DepartmentName}</Text>
                   </View>
                 </View>
-                <View className="flex-row gap-2">
-                  <TouchableOpacity onPress={() => handleEdit(department)}>
-                    <MaterialIcons name="edit" size={20} color="#2196f3" />
+                <View style={styles.departmentActions}>
+                  <TouchableOpacity onPress={() => handleEdit(department)} activeOpacity={0.6}>
+                    <MaterialIcons name="edit" size={20} color={colors.info} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(department)}>
-                    <MaterialIcons name="delete" size={20} color="#f44336" />
+                  <TouchableOpacity onPress={() => handleDelete(department)} activeOpacity={0.6}>
+                    <MaterialIcons name="delete" size={20} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               </View>
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="account-tree" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Departman bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Yeni departman eklemek için + butonuna tıklayın</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="account-tree" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Departman bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Yeni departman eklemek için + butonuna tıklayın</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  addButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 8,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  listContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  departmentHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  departmentInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  departmentIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  departmentDetails: {
+    marginLeft: 12,
+  },
+  departmentName: {
+    fontWeight: '600',
+  },
+  departmentActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

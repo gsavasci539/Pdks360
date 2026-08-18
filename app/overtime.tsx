@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, ScrollView, FlatList, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input, Chip } from '@/components/ui';
-import axios from 'axios';
+import { employeesAPI, overtimeRequestsAPI } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function OvertimeScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [newRequest, setNewRequest] = useState({
     employee: '',
@@ -16,16 +18,16 @@ export default function OvertimeScreen() {
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['overtime-requests'],
-    queryFn: () => axios.get('http://89.252.184.134:5001/api/overtime-requests').then(res => res.data),
+    queryFn: overtimeRequestsAPI.getAll,
   });
 
   const { data: employees } = useQuery({
     queryKey: ['employees'],
-    queryFn: () => axios.get('http://89.252.184.134:5001/employees').then(res => res.data),
+    queryFn: employeesAPI.getAll,
   });
 
   const addMutation = useMutation({
-    mutationFn: (data: any) => axios.post('http://89.252.184.134:5001/api/overtime-requests', data),
+    mutationFn: overtimeRequestsAPI.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['overtime-requests'] });
       setNewRequest({ employee: '', date: '', hours: '' });
@@ -37,52 +39,100 @@ export default function OvertimeScreen() {
   });
 
   const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) =>
-      axios.patch(`http://89.252.184.134:5001/api/overtime-requests/${id}`, { status }),
+    mutationFn: ({ id, status }: { id: string; status: string }) => overtimeRequestsAPI.updateStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['overtime-requests'] });
     },
   });
 
-  const handleAdd = () => {
+  const handleAdd = useCallback(() => {
     if (!newRequest.employee || !newRequest.date || !newRequest.hours) {
       Alert.alert('Hata', 'Lütfen tüm alanları doldurun');
       return;
     }
     addMutation.mutate({ ...newRequest, hours: Number(newRequest.hours) });
-  };
+  }, [newRequest, addMutation]);
 
-  const handleStatus = (id: string, status: string) => {
+  const handleStatus = useCallback((id: string, status: string) => {
     statusMutation.mutate({ id, status });
-  };
+  }, [statusMutation]);
+
+  const renderRequestItem = useCallback(({ item }: { item: any }) => (
+    <Card key={item.id || item.ID || item.request_id} shadow="sm">
+      <View style={styles.requestHeader}>
+        <View style={styles.requestInfo}>
+          <Text style={[styles.requestEmployee, { color: colors.text }]}>{item.employee || item.Employee || item.employee_name || 'Bilinmeyen Çalışan'}</Text>
+          <Text style={[styles.requestDate, { color: colors.textSecondary }]}>{item.date || item.Date || item.request_date || '-'}</Text>
+        </View>
+        <Chip
+          label={item.status || item.Status || item.request_status || '-'}
+          color={
+            (item.status || item.Status || item.request_status) === 'Onaylandı' ? 'success' :
+            (item.status || item.Status || item.request_status) === 'Reddedildi' ? 'error' : 'warning'
+          }
+        />
+      </View>
+      <View style={styles.requestDetails}>
+        <MaterialIcons name="schedule" size={16} color={colors.border} />
+        <Text style={[styles.requestHours, { color: colors.textSecondary }]}>{item.hours || item.Hours || item.request_hours || 0} saat</Text>
+      </View>
+      {(item.status || item.Status || item.request_status) === 'Bekliyor' && (
+        <View style={[styles.actionButtons, { marginTop: spacing.xxl }]}>
+          <Button
+            title="Onayla"
+            onPress={() => handleStatus(item.id || item.ID || item.request_id, 'Onaylandı')}
+            color={colors.success}
+            style={styles.actionButton}
+          />
+          <Button
+            title="Reddet"
+            onPress={() => handleStatus(item.id || item.ID || item.request_id, 'Reddedildi')}
+            color={colors.error}
+            style={styles.actionButton}
+          />
+        </View>
+      )}
+    </Card>
+  ), [colors, spacing, handleStatus]);
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <Text className="text-white text-xl font-bold">Fazla Mesai</Text>
-        <Text className="text-white/80 mt-1">Fazla mesai talepleri ve onay</Text>
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <Text style={styles.headerTitle}>Fazla Mesai</Text>
+        <Text style={styles.headerSubtitle}>Fazla mesai talepleri ve onay</Text>
       </View>
 
-      <View className="px-4 -mt-4">
-        <Card className="p-4">
-          <Text className="font-bold text-gray-900 mb-3">Yeni Talep</Text>
-          
-          <View className="mb-3">
-            <Text className="text-sm text-gray-600 mb-1">Çalışan</Text>
+      <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="lg">
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Yeni Talep</Text>
+
+          <View style={[styles.employeeSection, { marginBottom: spacing.md }]}>
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Çalışan</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View className="flex-row gap-2">
+              <View style={styles.employeeRow}>
                 {employees?.map((emp: any) => (
                   <TouchableOpacity
                     key={emp.ID}
                     onPress={() => setNewRequest({ ...newRequest, employee: String(emp.ID) })}
-                    className={`px-4 py-2 rounded-lg ${
-                      newRequest.employee === String(emp.ID) ? 'bg-primary-500' : 'bg-gray-200'
-                    }`}
+                    activeOpacity={0.6}
+                    style={[
+                      styles.employeeChip,
+                      newRequest.employee === String(emp.ID) 
+                        ? { backgroundColor: colors.primary } 
+                        : { backgroundColor: colors.border },
+                      { borderRadius: borderRadius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+                    ]}
                   >
                     <Text
-                      className={`font-semibold ${
-                        newRequest.employee === String(emp.ID) ? 'text-white' : 'text-gray-700'
-                      }`}
+                      style={[
+                        styles.employeeChipText,
+                        newRequest.employee === String(emp.ID) 
+                          ? { color: '#fff' } 
+                          : { color: colors.text }
+                      ]}
                     >
                       {emp.FirstName} {emp.LastName}
                     </Text>
@@ -97,7 +147,7 @@ export default function OvertimeScreen() {
             value={newRequest.date}
             onChangeText={(text) => setNewRequest({ ...newRequest, date: text })}
             icon="event"
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
 
           <Input
@@ -106,7 +156,7 @@ export default function OvertimeScreen() {
             onChangeText={(text) => setNewRequest({ ...newRequest, hours: text })}
             icon="schedule"
             keyboardType="numeric"
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
 
           <Button
@@ -118,62 +168,128 @@ export default function OvertimeScreen() {
         </Card>
       </View>
 
-      <View className="px-4 mt-6 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Talepler ({requests?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : requests?.length > 0 ? (
-          requests.map((request: any, index: number) => (
-            <Card key={request.id || index} className="p-4 mb-3">
-              <View className="flex-row items-center justify-between mb-3">
-                <View className="flex-1">
-                  <Text className="font-semibold text-gray-900">{request.employee}</Text>
-                  <Text className="text-sm text-gray-600">{request.date}</Text>
-                </View>
-                <Chip
-                  label={request.status}
-                  color={
-                    request.status === 'Onaylandı' ? 'success' :
-                    request.status === 'Reddedildi' ? 'error' : 'warning'
-                  }
-                />
-              </View>
-              <View className="flex-row items-center mb-2">
-                <MaterialIcons name="schedule" size={16} color="#6b7280" />
-                <Text className="ml-2 text-gray-600">{request.hours} saat</Text>
-              </View>
-              {request.status === 'Bekliyor' && (
-                <View className="flex-row gap-2">
-                  <Button
-                    title="Onayla"
-                    onPress={() => handleStatus(request.id, 'Onaylandı')}
-                    color="#4caf50"
-                    size="small"
-                    className="flex-1"
-                  />
-                  <Button
-                    title="Reddet"
-                    onPress={() => handleStatus(request.id, 'Reddedildi')}
-                    color="#f44336"
-                    size="small"
-                    className="flex-1"
-                  />
-                </View>
-              )}
-            </Card>
-          ))
+          <FlatList
+            data={requests}
+            renderItem={renderRequestItem}
+            keyExtractor={(item) => String(item.id)}
+            contentContainerStyle={{ paddingBottom: spacing.lg }}
+          />
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="schedule" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Talep bulunamadı</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="schedule" size={64} color={colors.border} />
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Talep bulunamadı</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  employeeSection: {},
+  sectionLabel: {
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  employeeRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  employeeChip: {},
+  employeeChipText: {
+    fontWeight: '600',
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  listContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  requestHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  requestInfo: {
+    flex: 1,
+  },
+  requestEmployee: {
+    fontWeight: '600',
+  },
+  requestDate: {
+    fontSize: 14,
+  },
+  requestDetails: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  requestHours: {
+    marginLeft: 8,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  actionButton: {
+    flex: 1,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyText: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+});

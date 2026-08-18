@@ -1,20 +1,18 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, Image } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
-import * as SecureStore from 'expo-secure-store';
-import * as ImagePicker from 'expo-image-picker';
 import { Card, Button, Input, Avatar } from '@/components/ui';
 import { profileAPI } from '@/services/api';
 import { useAuth } from '@/store/authStore';
-import { useBiometricAuth } from '@/hooks/useBiometricAuth';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, logout } = useAuth();
-  const { isBiometricAvailable, authenticateBiometric } = useBiometricAuth();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [editMode, setEditMode] = useState(false);
   const [formData, setFormData] = useState({
@@ -94,34 +92,11 @@ export default function ProfileScreen() {
   };
 
   const handlePickImage = async () => {
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.5,
-      });
-
-      if (!result.canceled) {
-        // Upload image to server
-        // await profileAPI.uploadProfileImage(result.assets[0].uri);
-        Alert.alert('Başarılı', 'Profil fotoğrafı güncellendi');
-      }
-    } catch (error) {
-      Alert.alert('Hata', 'Fotoğraf seçilemedi');
-    }
+    Alert.alert('Bilgi', 'Profil fotoğrafı özelliği şu an kullanılamıyor');
   };
 
   const handleBiometricSetup = async () => {
-    try {
-      const result = await authenticateBiometric();
-      if (result.success) {
-        await SecureStore.setItemAsync('biometricEnabled', 'true');
-        Alert.alert('Başarılı', 'Biyometrik giriş aktif edildi');
-      }
-    } catch (error) {
-      Alert.alert('Hata', 'Biyometrik giriş aktif edilemedi');
-    }
+    Alert.alert('Bilgi', 'Biyometrik giriş özelliği şu an kullanılamıyor');
   };
 
   const menuItems = [
@@ -129,78 +104,75 @@ export default function ProfileScreen() {
       icon: 'edit',
       title: 'Profili Düzenle',
       onPress: () => setEditMode(true),
-      color: '#2196f3',
+      color: colors.info,
     },
     {
       icon: 'lock',
       title: 'Şifre Değiştir',
       onPress: () => setShowPasswordForm(true),
-      color: '#e91e63',
-    },
-    {
-      icon: 'fingerprint',
-      title: 'Biyometrik Giriş',
-      onPress: handleBiometricSetup,
-      color: '#9c27b0',
-      disabled: !isBiometricAvailable,
+      color: colors.secondary,
     },
     {
       icon: 'notifications',
       title: 'Bildirim Ayarları',
       onPress: () => router.push('/settings/notifications'),
-      color: '#ff9800',
+      color: colors.warning,
     },
     {
       icon: 'palette',
       title: 'Tema Ayarları',
       onPress: () => router.push('/settings/theme'),
-      color: '#4caf50',
+      color: colors.success,
     },
     {
       icon: 'info',
       title: 'Hakkında',
       onPress: () => router.push('/settings/about'),
-      color: '#607d8b',
+      color: colors.textSecondary,
     },
   ];
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
       {/* Header */}
-      <View className="bg-primary-500 p-6 pb-16">
-        <Text className="text-white text-xl font-bold">Profil</Text>
-        <Text className="text-white/80 mt-1">Hesap ayarları</Text>
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <Text style={styles.headerTitle}>Profil</Text>
+        <Text style={styles.headerSubtitle}>Hesap ayarları</Text>
       </View>
 
       {/* Profile Card */}
-      <View className="px-4 -mt-12">
-        <Card className="p-6 items-center">
-          <TouchableOpacity onPress={handlePickImage}>
-            <Avatar
-              name={`${user?.firstName || ''} ${user?.lastName || ''}`}
-              size="xlarge"
-              className="mb-4"
-            />
-            <View className="absolute bottom-16 right-16 bg-primary-500 p-2 rounded-full">
+      <View style={[styles.profileCardContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="lg">
+          <TouchableOpacity onPress={handlePickImage} activeOpacity={0.6}>
+            <View style={styles.avatar}>
+              <Avatar
+                name={`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || 'User'}
+                size="xlarge"
+              />
+            </View>
+            <View style={[styles.cameraButton, { backgroundColor: colors.primary, borderRadius: borderRadius.round }]}>
               <MaterialIcons name="camera-alt" size={20} color="white" />
             </View>
           </TouchableOpacity>
 
-          <Text className="text-xl font-bold text-gray-900">
+          <Text style={[styles.userName, { color: colors.text }]}>
             {user?.firstName} {user?.lastName}
           </Text>
-          <Text className="text-gray-600 mt-1">{user?.email}</Text>
-          <Text className="text-gray-600 text-sm mt-1">{user?.position}</Text>
+          <Text style={[styles.userEmail, { color: colors.textSecondary }]}>{user?.email}</Text>
+          <Text style={[styles.userPosition, { color: colors.textSecondary }]}>{user?.position}</Text>
 
-          <View className="flex-row gap-4 mt-4">
-            <View className="items-center">
-              <Text className="text-2xl font-bold text-primary-600">{user?.department}</Text>
-              <Text className="text-sm text-gray-600">Departman</Text>
+          <View style={[styles.statsRow, { marginTop: spacing.lg }]}>
+            <View style={styles.statItem}>
+              <Text style={[styles.statValue, { color: colors.primary }]}>{user?.department}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Departman</Text>
             </View>
-            <View className="w-px bg-gray-200" />
-            <View className="items-center">
-              <Text className="text-2xl font-bold text-primary-600">{user?.status || 'Aktif'}</Text>
-              <Text className="text-sm text-gray-600">Durum</Text>
+            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.statItem}>
+              <Text style={[styles.statValue, { color: colors.primary }]}>{user?.status || 'Aktif'}</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Durum</Text>
             </View>
           </View>
         </Card>
@@ -208,16 +180,16 @@ export default function ProfileScreen() {
 
       {/* Edit Profile Form */}
       {editMode && (
-        <View className="px-4 mt-6">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">Profili Düzenle</Text>
-            
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="md">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Profili Düzenle</Text>
+
             <Input
               label="Ad"
               value={formData.firstName}
               onChangeText={(text) => setFormData({ ...formData, firstName: text })}
               icon="person"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -225,7 +197,7 @@ export default function ProfileScreen() {
               value={formData.lastName}
               onChangeText={(text) => setFormData({ ...formData, lastName: text })}
               icon="person"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -235,7 +207,7 @@ export default function ProfileScreen() {
               icon="email"
               keyboardType="email-address"
               autoCapitalize="none"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -244,7 +216,7 @@ export default function ProfileScreen() {
               onChangeText={(text) => setFormData({ ...formData, phone: text })}
               icon="phone"
               keyboardType="phone-pad"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -252,7 +224,7 @@ export default function ProfileScreen() {
               value={formData.department}
               onChangeText={(text) => setFormData({ ...formData, department: text })}
               icon="business"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -260,21 +232,21 @@ export default function ProfileScreen() {
               value={formData.position}
               onChangeText={(text) => setFormData({ ...formData, position: text })}
               icon="work"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
-            <View className="flex-row gap-3">
+            <View style={styles.buttonRow}>
               <Button
                 title="İptal"
                 onPress={() => setEditMode(false)}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title="Kaydet"
                 onPress={handleUpdateProfile}
                 loading={updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
@@ -283,17 +255,17 @@ export default function ProfileScreen() {
 
       {/* Change Password Form */}
       {showPasswordForm && (
-        <View className="px-4 mt-6">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">Şifre Değiştir</Text>
-            
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="md">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Şifre Değiştir</Text>
+
             <Input
               label="Mevcut Şifre"
               value={passwordData.currentPassword}
               onChangeText={(text) => setPasswordData({ ...passwordData, currentPassword: text })}
               secureTextEntry
               icon="lock"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -302,7 +274,7 @@ export default function ProfileScreen() {
               onChangeText={(text) => setPasswordData({ ...passwordData, newPassword: text })}
               secureTextEntry
               icon="lock"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -311,21 +283,21 @@ export default function ProfileScreen() {
               onChangeText={(text) => setPasswordData({ ...passwordData, confirmPassword: text })}
               secureTextEntry
               icon="lock"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
-            <View className="flex-row gap-3">
+            <View style={styles.buttonRow}>
               <Button
                 title="İptal"
                 onPress={() => setShowPasswordForm(false)}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title="Değiştir"
                 onPress={handleChangePassword}
                 loading={passwordMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
@@ -333,42 +305,152 @@ export default function ProfileScreen() {
       )}
 
       {/* Menu Items */}
-      <View className="px-4 mt-6 mb-6">
-        <Card className="p-4">
+      <View style={[styles.menuContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="sm">
           {menuItems.map((item, index) => (
             <TouchableOpacity
               key={index}
               onPress={item.onPress}
-              disabled={item.disabled}
-              className={`flex-row items-center py-4 ${
-                index < menuItems.length - 1 ? 'border-b border-gray-100' : ''
-              } ${item.disabled ? 'opacity-50' : ''}`}
+              activeOpacity={0.6}
+              style={[
+                styles.menuItem,
+                index < menuItems.length - 1 && styles.menuItemBorder
+              ]}
             >
-              <View className="w-10 h-10 rounded-full items-center justify-center" style={{ backgroundColor: `${item.color}20` }}>
+              <View style={[styles.menuIcon, { backgroundColor: `${item.color}20`, borderRadius: borderRadius.round }]}>
                 <MaterialIcons name={item.icon as any} size={24} color={item.color} />
               </View>
-              <Text className="ml-4 flex-1 font-semibold text-gray-900">{item.title}</Text>
-              <MaterialIcons name="chevron-right" size={24} color="#9ca3af" />
+              <Text style={[styles.menuItemText, { color: colors.text }]}>{item.title}</Text>
+              <MaterialIcons name="chevron-right" size={24} color={colors.border} />
             </TouchableOpacity>
           ))}
         </Card>
       </View>
 
       {/* Logout Button */}
-      <View className="px-4 mb-6">
+      <View style={[styles.logoutContainer, { paddingHorizontal: spacing.lg }]}>
         <Button
           title="Çıkış Yap"
           onPress={handleLogout}
           icon="logout"
           variant="outlined"
-          color="#f44336"
+          color={colors.error}
         />
       </View>
 
       {/* Version Info */}
-      <View className="items-center pb-6">
-        <Text className="text-gray-400 text-sm">PDKS Mobile v1.0.0</Text>
+      <View style={styles.versionContainer}>
+        <Text style={[styles.versionText, { color: colors.textSecondary }]}>PDKS Mobile v1.0.0</Text>
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 64,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  profileCardContainer: {
+    marginTop: -48,
+  },
+  avatar: {
+    marginBottom: 16,
+  },
+  cameraButton: {
+    position: 'absolute',
+    bottom: 64,
+    right: 64,
+    padding: 8,
+  },
+  userName: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  userEmail: {
+    marginTop: 4,
+  },
+  userPosition: {
+    fontSize: 14,
+    marginTop: 4,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 16,
+  },
+  statItem: {
+    alignItems: 'center',
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  statLabel: {
+    fontSize: 14,
+  },
+  statDivider: {
+    width: 1,
+  },
+  formContainer: {
+    marginTop: 24,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  menuContainer: {
+    marginTop: 24,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  menuItemBorder: {
+    borderBottomWidth: 1,
+  },
+  menuItemDisabled: {
+    opacity: 0.5,
+  },
+  menuIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuItemText: {
+    marginLeft: 16,
+    flex: 1,
+    fontWeight: '600',
+  },
+  logoutContainer: {
+    marginBottom: 24,
+  },
+  versionContainer: {
+    alignItems: 'center',
+    paddingBottom: 24,
+  },
+  versionText: {
+    fontSize: 14,
+  },
+});

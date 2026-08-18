@@ -8,7 +8,6 @@ interface StatCardProps {
   value: number | string;
   icon: keyof typeof MaterialIcons.glyphMap;
   color: string;
-  className?: string;
 }
 
 export const StatCard: React.FC<StatCardProps> = ({
@@ -16,19 +15,22 @@ export const StatCard: React.FC<StatCardProps> = ({
   value,
   icon,
   color,
-  className = '',
 }) => {
-  const { colors } = useTheme();
+  const { colors, spacing, borderRadius } = useTheme();
 
   return (
     <View
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { 
+          backgroundColor: colors.surface, 
+          borderColor: colors.border,
+          borderRadius: borderRadius.lg,
+          padding: spacing.lg,
+        },
       ]}
-      className={className}
     >
-      <View style={[styles.iconContainer, { backgroundColor: `${color}20` }]}>
+      <View style={[styles.iconContainer, { backgroundColor: `${color}20`, borderRadius: borderRadius.round, marginRight: spacing.md }]}>
         <MaterialIcons name={icon} size={24} color={color} />
       </View>
       <View style={styles.content}>
@@ -41,19 +43,16 @@ export const StatCard: React.FC<StatCardProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
-    padding: 16,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    minHeight: 80,
   },
   iconContainer: {
     width: 48,
     height: 48,
-    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 12,
   },
   content: {
     flex: 1,

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input } from '@/components/ui';
 import { api } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function TasksScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -24,7 +26,7 @@ export default function TasksScreen() {
 
   const { data: tasks, isLoading } = useQuery({
     queryKey: ['tasks', filter],
-    queryFn: () => api.get(`/api/tasks?filter=${filter}`),
+    queryFn: () => api.get(`/tasks?filter=${filter}`),
   });
 
   const createMutation = useMutation({
@@ -42,7 +44,7 @@ export default function TasksScreen() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      api.put(`/api/tasks/${id}`, data),
+      api.put(`/tasks/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       setShowForm(false);
@@ -57,7 +59,7 @@ export default function TasksScreen() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/api/tasks/${id}`),
+    mutationFn: (id: string) => api.delete(`/tasks/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       Alert.alert('Başarılı', 'Görev silindi');
@@ -69,7 +71,7 @@ export default function TasksScreen() {
 
   const toggleCompleteMutation = useMutation({
     mutationFn: ({ id, completed }: { id: string; completed: boolean }) => 
-      api.put(`/api/tasks/${id}/complete`, { completed }),
+      api.put(`/tasks/${id}/complete`, { completed }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
@@ -142,30 +144,32 @@ export default function TasksScreen() {
   };
 
   const getStatusColor = (status: string) => {
+    if (!status) return colors.textSecondary;
     switch (status.toLowerCase()) {
       case 'completed':
-        return '#4caf50';
+        return colors.success;
       case 'in-progress':
-        return '#2196f3';
+        return colors.info;
       case 'pending':
-        return '#ff9800';
+        return colors.warning;
       case 'overdue':
-        return '#f44336';
+        return colors.error;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
   const getPriorityColor = (priority: string) => {
+    if (!priority) return colors.textSecondary;
     switch (priority.toLowerCase()) {
       case 'high':
-        return '#f44336';
+        return colors.error;
       case 'medium':
-        return '#ff9800';
+        return colors.warning;
       case 'low':
-        return '#4caf50';
+        return colors.success;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
@@ -176,16 +180,20 @@ export default function TasksScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <View className="flex-row justify-between items-start">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-white text-xl font-bold">Görevler</Text>
-            <Text className="text-white/80 mt-1">Görev yönetimi</Text>
+            <Text style={styles.headerTitle}>Görevler</Text>
+            <Text style={styles.headerSubtitle}>Görev yönetimi</Text>
           </View>
           <TouchableOpacity
             onPress={() => setShowForm(true)}
-            className="bg-white/20 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={24} color="white" />
           </TouchableOpacity>
@@ -193,9 +201,9 @@ export default function TasksScreen() {
       </View>
 
       {showForm && (
-        <View className="px-4 -mt-4">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {editMode ? 'Görev Güncelle' : 'Yeni Görev'}
             </Text>
             <Input
@@ -203,61 +211,69 @@ export default function TasksScreen() {
               value={formData.title}
               onChangeText={(text: string) => setFormData({ ...formData, title: text })}
               icon="task"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Açıklama"
               value={formData.description}
               onChangeText={(text: string) => setFormData({ ...formData, description: text })}
               icon="description"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Atanan Kişi"
               value={formData.assignedTo}
               onChangeText={(text: string) => setFormData({ ...formData, assignedTo: text })}
               icon="person"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Son Tarih"
               value={formData.dueDate}
               onChangeText={(text: string) => setFormData({ ...formData, dueDate: text })}
               icon="event"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
-            <View className="flex-row gap-3">
+            <View style={styles.buttonRow}>
               <Button
                 title="İptal"
                 onPress={handleCancel}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title={editMode ? 'Güncelle' : 'Ekle'}
                 onPress={handleSubmit}
                 loading={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
         </View>
       )}
 
-      <View className="px-4 mt-6 mb-6">
-        <View className="flex-row gap-2 mb-4">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
+        <View style={[styles.filterRow, { marginBottom: spacing.md }]}>
           {['all', 'pending', 'in-progress', 'completed'].map((status) => (
             <TouchableOpacity
               key={status}
               onPress={() => setFilter(status)}
-              className={`px-3 py-2 rounded-full ${
-                filter === status ? 'bg-primary-500' : 'bg-gray-200'
-              }`}
+              activeOpacity={0.6}
+              style={[
+                styles.filterButton,
+                filter === status 
+                  ? { backgroundColor: colors.primary } 
+                  : { backgroundColor: colors.border },
+                { borderRadius: borderRadius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+              ]}
             >
               <Text
-                className={`text-xs font-medium ${
-                  filter === status ? 'text-white' : 'text-gray-700'
-                }`}
+                style={[
+                  styles.filterButtonText,
+                  filter === status 
+                    ? { color: '#fff' } 
+                    : { color: colors.text }
+                ]}
               >
                 {status === 'all' ? 'Tümü' : status === 'pending' ? 'Bekleyen' : 
                  status === 'in-progress' ? 'Devam Eden' : 'Tamamlanan'}
@@ -266,92 +282,224 @@ export default function TasksScreen() {
           ))}
         </View>
 
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Görevler ({tasks?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : tasks?.length > 0 ? (
           tasks.map((task: any, index: number) => (
-            <Card key={task.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-start justify-between">
+            <Card key={task.ID || index} shadow="sm">
+              <View style={styles.taskRow}>
                 <TouchableOpacity
                   onPress={() => handleToggleComplete(task)}
-                  className="flex-row items-center flex-1"
+                  style={styles.taskContent}
                 >
-                  <View className="w-6 h-6 rounded-full border-2 items-center justify-center mr-3"
-                    style={{ 
-                      borderColor: task.IsCompleted ? '#4caf50' : '#d1d5db',
-                      backgroundColor: task.IsCompleted ? '#4caf50' : 'transparent'
-                    }}
-                  >
-                    {task.IsCompleted && (
+                  <View style={[styles.checkbox, {
+                    borderColor: task.IsCompleted || task.is_completed ? colors.success : colors.border,
+                    backgroundColor: task.IsCompleted || task.is_completed ? colors.success : 'transparent',
+                    borderRadius: borderRadius.round
+                  }]}>
+                    {(task.IsCompleted || task.is_completed) && (
                       <MaterialIcons name="check" size={14} color="white" />
                     )}
                   </View>
-                  <View className="flex-1">
-                    <Text className={`font-semibold ${task.IsCompleted ? 'text-gray-400 line-through' : 'text-gray-900'}`}>
-                      {task.Title}
-                    </Text>
-                    {task.Description && (
-                      <Text className="text-sm text-gray-600 mt-1" numberOfLines={1}>
-                        {task.Description}
+                  <View style={styles.taskDetails}>
+                    <Text style={[styles.taskTitle, (task.IsCompleted || task.is_completed) && styles.taskTitleCompleted, { color: (task.IsCompleted || task.is_completed) ? colors.textSecondary : colors.text }]}>{task.Title || task.title || task.task_name || 'İsimsiz Görev'}</Text>
+                    {(task.Description || task.description) && (
+                      <Text style={[styles.taskDescription, { color: colors.textSecondary }]} numberOfLines={1}>
+                        {task.Description || task.description || '-'}
                       </Text>
                     )}
-                    <View className="flex-row items-center mt-2 gap-2">
+                    <View style={styles.badgeRow}>
                       <View
-                        className="px-2 py-1 rounded-full"
-                        style={{ backgroundColor: `${getPriorityColor(task.Priority)}20` }}
+                        style={[styles.badge, { backgroundColor: `${getPriorityColor(task.Priority || task.priority)}20`, borderRadius: borderRadius.round }]}
                       >
                         <Text
-                          className="text-xs font-medium"
-                          style={{ color: getPriorityColor(task.Priority) }}
+    style={[styles.badgeText, { color: getPriorityColor(task.Priority || task.priority) }]}
                         >
-                          {task.Priority}
+                          {task.Priority || task.priority || '-'}
                         </Text>
                       </View>
                       <View
-                        className="px-2 py-1 rounded-full"
-                        style={{ backgroundColor: `${getStatusColor(task.Status)}20` }}
+                        style={[styles.badge, { backgroundColor: `${getStatusColor(task.Status || task.status)}20`, borderRadius: borderRadius.round }]}
                       >
                         <Text
-                          className="text-xs font-medium"
-                          style={{ color: getStatusColor(task.Status) }}
+                          style={[styles.badgeText, { color: getStatusColor(task.Status || task.status) }]}
                         >
-                          {task.Status}
+                          {task.Status || task.status || '-'}
                         </Text>
                       </View>
                     </View>
-                    <View className="flex-row items-center mt-2">
-                      <MaterialIcons name="person" size={14} color="#9e9e9e" />
-                      <Text className="text-xs text-gray-500 ml-1">{task.AssignedTo}</Text>
-                      <MaterialIcons name="event" size={14} color="#9e9e9e" className="ml-3" />
-                      <Text className="text-xs text-gray-500 ml-1">{formatDate(task.DueDate)}</Text>
+                    <View style={styles.metaRow}>
+                      <MaterialIcons name="person" size={14} color={colors.border} />
+                      <Text style={[styles.metaText, { color: colors.textSecondary }]}>{task.AssignedTo || task.assigned_to || task.assigned_to_name || '-'}</Text>
+                      <MaterialIcons name="event" size={14} color={colors.border} style={styles.metaIcon} />
+                      <Text style={[styles.metaText, { color: colors.textSecondary }]}>{formatDate(task.DueDate || task.due_date || task.due || '-')}</Text>
                     </View>
                   </View>
                 </TouchableOpacity>
-                <View className="flex-row gap-2 ml-2">
-                  <TouchableOpacity onPress={() => handleEdit(task)}>
-                    <MaterialIcons name="edit" size={20} color="#2196f3" />
+                <View style={styles.actionRow}>
+                  <TouchableOpacity onPress={() => handleEdit(task)} activeOpacity={0.6}>
+                    <MaterialIcons name="edit" size={20} color={colors.info} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(task)}>
-                    <MaterialIcons name="delete" size={20} color="#f44336" />
+                  <TouchableOpacity onPress={() => handleDelete(task)} activeOpacity={0.6}>
+                    <MaterialIcons name="delete" size={20} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               </View>
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="task-alt" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Görev bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Yeni görev eklemek için + butonuna tıklayın</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="task-alt" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Görev bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Yeni görev eklemek için + butonuna tıklayın</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  addButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 8,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  listContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterButton: {},
+  filterButtonText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  taskRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  taskContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  taskDetails: {
+    flex: 1,
+  },
+  taskTitle: {
+    fontWeight: '600',
+  },
+  taskTitleCompleted: {
+    textDecorationLine: 'line-through',
+  },
+  taskDescription: {
+    fontSize: 14,
+    marginTop: 4,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    gap: 8,
+  },
+  badge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  metaText: {
+    fontSize: 12,
+    marginLeft: 4,
+  },
+  metaIcon: {
+    marginLeft: 12,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginLeft: 8,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

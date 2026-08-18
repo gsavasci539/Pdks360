@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input } from '@/components/ui';
 import { formatDate } from '@/utils/helpers';
-import axios from 'axios';
+import { officialHolidaysAPI } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function OfficialHolidaysScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -22,11 +24,11 @@ export default function OfficialHolidaysScreen() {
 
   const { data: holidays, isLoading } = useQuery({
     queryKey: ['official-holidays'],
-    queryFn: () => axios.get('http://89.252.184.134:5001/official-holidays').then(res => res.data.data || res.data),
+    queryFn: officialHolidaysAPI.getAll,
   });
 
   const createMutation = useMutation({
-    mutationFn: (data: any) => axios.post('http://89.252.184.134:5001/official-holidays', data),
+    mutationFn: officialHolidaysAPI.create,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['official-holidays'] });
       setShowForm(false);
@@ -39,8 +41,7 @@ export default function OfficialHolidaysScreen() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: any }) =>
-      axios.put(`http://89.252.184.134:5001/official-holidays/${id}`, data),
+    mutationFn: ({ id, data }: { id: string; data: any }) => officialHolidaysAPI.update(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['official-holidays'] });
       setShowForm(false);
@@ -55,7 +56,7 @@ export default function OfficialHolidaysScreen() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => axios.delete(`http://89.252.184.134:5001/official-holidays/${id}`),
+    mutationFn: officialHolidaysAPI.delete,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['official-holidays'] });
       Alert.alert('Başarılı', 'Resmi tatil silindi');
@@ -67,12 +68,16 @@ export default function OfficialHolidaysScreen() {
 
   const fetchAutoHolidays = async () => {
     try {
-      const response = await axios.get(`http://89.252.184.134:5001/auto-holidays/${autoYear}`);
-      setAutoHolidays(response.data || []);
+      const response = await officialHolidaysAPI.getAutoHolidays(autoYear);
+      setAutoHolidays(response || []);
     } catch (error) {
-      Alert.alert('Hata', 'Otomatik tatiller alınamadı');
+      setAutoHolidays([]);
     }
   };
+
+  useEffect(() => {
+    fetchAutoHolidays();
+  }, [autoYear]);
 
   const handleSubmit = () => {
     if (!holidayData.name || !holidayData.startDate || !holidayData.endDate) {
@@ -97,14 +102,19 @@ export default function OfficialHolidaysScreen() {
     setSelectedHoliday(holiday);
     setEditMode(true);
     setHolidayData({
-      name: holiday.name,
-      startDate: holiday.startDate?.split('T')[0] || holiday.startDate,
-      endDate: holiday.endDate?.split('T')[0] || holiday.endDate,
+      name: holiday.name || holiday.Name || holiday.holiday_name || '',
+      startDate: (holiday.startDate || holiday.StartDate || holiday.start_date || '')?.split('T')[0] || '',
+      endDate: (holiday.endDate || holiday.EndDate || holiday.end_date || '')?.split('T')[0] || '',
     });
     setShowForm(true);
   };
 
   const handleDelete = (holiday: any) => {
+    const holidayId = holiday.id || holiday.ID || holiday.holiday_id;
+    if (!holidayId) {
+      Alert.alert('Hata', 'Tatil ID bulunamadı');
+      return;
+    }
     Alert.alert(
       'Tatil Sil',
       'Bu resmi tatili silmek istediğinize emin misiniz?',
@@ -113,7 +123,7 @@ export default function OfficialHolidaysScreen() {
         {
           text: 'Sil',
           style: 'destructive',
-          onPress: () => deleteMutation.mutate(holiday.id),
+          onPress: () => deleteMutation.mutate(holidayId),
         },
       ]
     );
@@ -127,48 +137,53 @@ export default function OfficialHolidaysScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <Text className="text-white text-xl font-bold">Resmi Tatiller</Text>
-        <Text className="text-white/80 mt-1">Resmi tatil yönetimi</Text>
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <Text style={styles.headerTitle}>Resmi Tatiller</Text>
+        <Text style={styles.headerSubtitle}>Resmi tatil yönetimi</Text>
       </View>
 
-      <View className="px-4 -mt-4">
-        <Card className="p-4">
-          <View className="flex-row items-center justify-between mb-3">
-            <Text className="font-bold text-gray-900">Otomatik Tatiller ({autoYear})</Text>
+      <View style={[styles.autoHolidaysContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card style={styles.card}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Otomatik Tatiller ({autoYear})</Text>
             <TouchableOpacity
               onPress={fetchAutoHolidays}
-              className="bg-blue-100 px-3 py-1 rounded-lg"
+              activeOpacity={0.6}
+              style={[styles.refreshButton, { backgroundColor: `${colors.info}20`, borderRadius: borderRadius.lg }]}
             >
-              <Text className="text-blue-600 font-semibold">Yenile</Text>
+              <Text style={[styles.refreshButtonText, { color: colors.info }]}>Yenile</Text>
             </TouchableOpacity>
           </View>
 
           {autoHolidays.length > 0 ? (
             autoHolidays.map((holiday: any, index: number) => (
-              <View key={index} className="bg-gray-50 p-3 rounded-lg mb-2">
-                <Text className="font-semibold text-gray-900">{holiday.localName}</Text>
-                <Text className="text-sm text-gray-600">{formatDate(holiday.date)}</Text>
+              <View key={index} style={styles.autoHolidayCard}>
+                <Text style={[styles.autoHolidayName, { color: colors.text }]}>{holiday.localName || holiday.name || holiday.local_name || 'İsimsiz Tatil'}</Text>
+                <Text style={[styles.autoHolidayDate, { color: colors.textSecondary }]}>{formatDate(holiday.date || holiday.Date || holiday.holiday_date || '-')}</Text>
                 {holiday.description && (
-                  <Text className="text-xs text-gray-500 mt-1">{holiday.description}</Text>
+                  <Text style={[styles.autoHolidayDescription, { color: colors.textSecondary }]}>{holiday.description}</Text>
                 )}
               </View>
             ))
           ) : (
-            <View className="py-4 items-center">
-              <Text className="text-gray-500">Otomatik tatil getirilmek için yıla tıklayın</Text>
+            <View style={styles.autoHolidayEmpty}>
+              <Text style={[styles.autoHolidayEmptyText, { color: colors.textSecondary }]}>Otomatik tatil getirilmek için yıla tıklayın</Text>
             </View>
           )}
         </Card>
       </View>
 
-      <View className="px-4 mt-6">
-        <View className="flex-row justify-between items-center mb-3">
-          <Text className="text-lg font-bold text-gray-900">Tatil Listesi</Text>
+      <View style={[styles.listHeaderContainer, { paddingHorizontal: spacing.lg }]}>
+        <View style={styles.listHeader}>
+          <Text style={[styles.listTitle, { color: colors.text }]}>Tatil Listesi</Text>
           <TouchableOpacity
             onPress={() => setShowForm(true)}
-            className="bg-primary-500 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { backgroundColor: colors.primary, borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={20} color="white" />
           </TouchableOpacity>
@@ -176,9 +191,9 @@ export default function OfficialHolidaysScreen() {
       </View>
 
       {showForm && (
-        <View className="px-4 mb-3">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.formTitle, { color: colors.text }]}>
               {editMode ? 'Tatil Güncelle' : 'Yeni Tatil'}
             </Text>
             <Input
@@ -186,78 +201,211 @@ export default function OfficialHolidaysScreen() {
               value={holidayData.name}
               onChangeText={(text) => setHolidayData({ ...holidayData, name: text })}
               icon="event"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Başlangıç Tarihi"
               value={holidayData.startDate}
               onChangeText={(text) => setHolidayData({ ...holidayData, startDate: text })}
               icon="event"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Bitiş Tarihi"
               value={holidayData.endDate}
               onChangeText={(text) => setHolidayData({ ...holidayData, endDate: text })}
               icon="event"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
-            <View className="flex-row gap-3">
+            <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
               <Button
                 title="İptal"
                 onPress={handleCancel}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title={editMode ? 'Güncelle' : 'Ekle'}
                 onPress={handleSubmit}
                 loading={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
         </View>
       )}
 
-      <View className="px-4 mb-6">
+      <View style={[styles.holidayListContainer, { paddingHorizontal: spacing.lg }]}>
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : holidays?.length > 0 ? (
           holidays.map((holiday: any, index: number) => (
-            <Card key={holiday.id || index} className="p-4 mb-3">
-              <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center flex-1">
-                  <View className="w-10 h-10 bg-red-100 rounded-full items-center justify-center">
-                    <MaterialIcons name="event" size={20} color="#f44336" />
+            <Card key={holiday.id || index} shadow="sm">
+              <View style={styles.holidayRow}>
+                <View style={styles.holidayInfo}>
+                  <View style={[styles.holidayIcon, { backgroundColor: `${colors.error}20`, borderRadius: borderRadius.round }]}>
+                    <MaterialIcons name="event" size={20} color={colors.error} />
                   </View>
-                  <View className="ml-3">
-                    <Text className="font-semibold text-gray-900">{holiday.name}</Text>
-                    <Text className="text-sm text-gray-600">
-                      {formatDate(holiday.startDate)} - {formatDate(holiday.endDate)}
+                  <View style={styles.holidayDetails}>
+                    <Text style={[styles.holidayName, { color: colors.text }]}>{holiday.name || holiday.Name || holiday.holiday_name || 'İsimsiz Tatil'}</Text>
+                    <Text style={[styles.holidayDates, { color: colors.textSecondary }]}>
+                      {formatDate(holiday.startDate || holiday.StartDate || holiday.start_date || '-')} - {formatDate(holiday.endDate || holiday.EndDate || holiday.end_date || '-')}
                     </Text>
                   </View>
                 </View>
-                <View className="flex-row gap-2">
-                  <TouchableOpacity onPress={() => handleEdit(holiday)}>
-                    <MaterialIcons name="edit" size={20} color="#2196f3" />
+                <View style={styles.holidayActions}>
+                  <TouchableOpacity onPress={() => handleEdit(holiday)} activeOpacity={0.6}>
+                    <MaterialIcons name="edit" size={20} color={colors.info} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(holiday)}>
-                    <MaterialIcons name="delete" size={20} color="#f44336" />
+                  <TouchableOpacity onPress={() => handleDelete(holiday)} activeOpacity={0.6}>
+                    <MaterialIcons name="delete" size={20} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               </View>
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="event-note" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Tatil bulunamadı</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="event-note" size={64} color={colors.border} />
+            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Tatil bulunamadı</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  autoHolidaysContainer: {
+    marginTop: -16,
+  },
+  card: {},
+  sectionTitle: {},
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  refreshButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  refreshButtonText: {
+    fontWeight: '600',
+  },
+  autoHolidayCard: {
+    padding: 12,
+    marginBottom: 8,
+  },
+  autoHolidayName: {
+    fontWeight: '600',
+  },
+  autoHolidayDate: {
+    fontSize: 14,
+  },
+  autoHolidayDescription: {
+    fontSize: 12,
+    marginTop: 4,
+  },
+  autoHolidayEmpty: {
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  autoHolidayEmptyText: {},
+  listHeaderContainer: {
+    marginTop: 24,
+  },
+  listHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  addButton: {
+    padding: 8,
+  },
+  formContainer: {
+    marginBottom: 12,
+  },
+  formTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  holidayListContainer: {
+    marginBottom: 24,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  holidayRow: {},
+  holidayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  holidayInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  holidayIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  holidayDetails: {
+    marginLeft: 12,
+  },
+  holidayName: {
+    fontWeight: '600',
+  },
+  holidayDates: {
+    fontSize: 14,
+  },
+  holidayActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyText: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+});

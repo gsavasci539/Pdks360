@@ -1,21 +1,23 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button } from '@/components/ui';
 import { api } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function LeaveApprovalScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   const [filter, setFilter] = useState('pending');
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ['leave-requests', filter],
-    queryFn: () => api.get(`/api/leave-requests?status=${filter}`),
+    queryFn: () => api.get(`/leave-requests?status=${filter}`),
   });
 
   const approveMutation = useMutation({
-    mutationFn: (id: string) => api.put(`/api/leave-requests/${id}/approve`),
+    mutationFn: (id: string) => api.put(`/leave-requests/${id}/approve`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
       Alert.alert('Başarılı', 'İzin onaylandı');
@@ -26,7 +28,7 @@ export default function LeaveApprovalScreen() {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (id: string) => api.put(`/api/leave-requests/${id}/reject`),
+    mutationFn: (id: string) => api.put(`/leave-requests/${id}/reject`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
       Alert.alert('Başarılı', 'İzin reddedildi');
@@ -66,15 +68,16 @@ export default function LeaveApprovalScreen() {
   };
 
   const getStatusColor = (status: string) => {
+    if (!status) return colors.textSecondary;
     switch (status.toLowerCase()) {
       case 'approved':
-        return '#4caf50';
+        return colors.success;
       case 'rejected':
-        return '#f44336';
+        return colors.error;
       case 'pending':
-        return '#ff9800';
+        return colors.warning;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
@@ -84,28 +87,39 @@ export default function LeaveApprovalScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
         <View>
-          <Text className="text-white text-xl font-bold">İzin Onay Sistemi</Text>
-          <Text className="text-white/80 mt-1">İzin talep onayları</Text>
+          <Text style={styles.headerTitle}>İzin Onay Sistemi</Text>
+          <Text style={styles.headerSubtitle}>İzin talep onayları</Text>
         </View>
       </View>
 
-      <View className="px-4 mt-6 mb-6">
-        <View className="flex-row gap-2 mb-4">
+      <View style={[styles.contentContainer, { paddingHorizontal: spacing.lg }]}>
+        <View style={styles.filterRow}>
           {['pending', 'approved', 'rejected'].map((status) => (
             <TouchableOpacity
               key={status}
               onPress={() => setFilter(status)}
-              className={`px-4 py-2 rounded-full ${
-                filter === status ? 'bg-primary-500' : 'bg-gray-200'
-              }`}
+              activeOpacity={0.6}
+              style={[
+                styles.filterButton,
+                filter === status 
+                  ? { backgroundColor: colors.primary } 
+                  : { backgroundColor: colors.border },
+                { borderRadius: borderRadius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+              ]}
             >
               <Text
-                className={`text-sm font-medium ${
-                  filter === status ? 'text-white' : 'text-gray-700'
-                }`}
+                style={[
+                  styles.filterButtonText,
+                  filter === status 
+                    ? { color: '#fff' } 
+                    : { color: colors.text }
+                ]}
               >
                 {status === 'pending' ? 'Bekleyen' : status === 'approved' ? 'Onaylanan' : 'Reddedilen'}
               </Text>
@@ -113,88 +127,197 @@ export default function LeaveApprovalScreen() {
           ))}
         </View>
 
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           İzin Talepleri ({requests?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : requests?.length > 0 ? (
           requests.map((request: any, index: number) => (
-            <Card key={request.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-start justify-between mb-3">
-                <View className="flex-row items-center flex-1">
-                  <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center">
-                    <MaterialIcons name="person" size={20} color="#2196f3" />
+            <Card key={request.ID || index} shadow="sm">
+              <View style={styles.requestHeader}>
+                <View style={styles.requestInfo}>
+                  <View style={[styles.requestIcon, { backgroundColor: `${colors.info}20`, borderRadius: borderRadius.round }]}>
+                    <MaterialIcons name="person" size={20} color={colors.info} />
                   </View>
-                  <View className="ml-3 flex-1">
-                    <Text className="font-semibold text-gray-900">{request.EmployeeName}</Text>
-                    <Text className="text-sm text-gray-600">{request.LeaveType}</Text>
+                  <View style={styles.requestDetails}>
+                    <Text style={[styles.requestName, { color: colors.text }]}>{request.EmployeeName || request.employee_name || request.employee || 'Bilinmeyen Çalışan'}</Text>
+                    <Text style={[styles.requestType, { color: colors.textSecondary }]}>{request.LeaveType || request.leave_type || request.type || '-'}</Text>
                   </View>
                 </View>
                 <View
-                  className="px-2 py-1 rounded-full"
-                  style={{ backgroundColor: `${getStatusColor(request.Status)}20` }}
+                  style={[styles.statusBadge, { backgroundColor: `${getStatusColor(request.Status || request.status)}20`, borderRadius: borderRadius.round }]}
                 >
                   <Text
-                    className="text-xs font-medium"
-                    style={{ color: getStatusColor(request.Status) }}
+                    style={[styles.statusBadgeText, { color: getStatusColor(request.Status || request.status) }]}
                   >
-                    {request.Status}
+                    {request.Status || request.status || '-'}
                   </Text>
                 </View>
               </View>
 
-              <View className="bg-gray-50 rounded-lg p-3 mb-3">
-                <View className="flex-row items-center mb-1">
-                  <MaterialIcons name="calendar-today" size={14} color="#9e9e9e" />
-                  <Text className="text-sm text-gray-600 ml-2">
-                    {formatDate(request.StartDate)} - {formatDate(request.EndDate)}
+              <View style={[styles.requestDetailsSection, { backgroundColor: colors.border, borderRadius: borderRadius.lg, padding: spacing.md, marginBottom: spacing.md }]}>
+                <View style={styles.detailRow}>
+                  <MaterialIcons name="calendar-today" size={14} color={colors.border} />
+                  <Text style={[styles.detailText, { color: colors.textSecondary }]}>
+                    {formatDate(request.StartDate || request.start_date || '-')} - {formatDate(request.EndDate || request.end_date || '-')}
                   </Text>
                 </View>
-                <View className="flex-row items-center">
-                  <MaterialIcons name="schedule" size={14} color="#9e9e9e" />
-                  <Text className="text-sm text-gray-600 ml-2">
-                    {request.TotalDays} gün
+                <View style={styles.detailRow}>
+                  <MaterialIcons name="schedule" size={14} color={colors.border} />
+                  <Text style={[styles.detailText, { color: colors.textSecondary }]}>
+                    {request.TotalDays || request.total_days || request.days || 0} gün
                   </Text>
                 </View>
               </View>
 
-              {request.Reason && (
-                <Text className="text-sm text-gray-500 mb-3 italic">
-                  "{request.Reason}"
+              {(request.Reason || request.reason) && (
+                <Text style={[styles.reasonText, { color: colors.textSecondary, marginBottom: spacing.md }]}>
+                  "{request.Reason || request.reason || '-'}"
                 </Text>
               )}
 
               {filter === 'pending' && (
-                <View className="flex-row gap-2">
+                <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
                   <Button
                     title="Reddet"
                     onPress={() => handleReject(request)}
                     variant="outlined"
-                    className="flex-1"
-                    buttonColor="#f44336"
+                    style={styles.button}
+                    color={colors.error}
                   />
                   <Button
                     title="Onayla"
                     onPress={() => handleApprove(request)}
                     loading={approveMutation.isPending}
-                    className="flex-1"
+                    style={styles.button}
                   />
                 </View>
               )}
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="event-busy" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Talep bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Seçilen duruma göre talep mevcut değil</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="event-busy" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Talep bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Seçilen duruma göre talep mevcut değil</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  contentContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  filterButton: {},
+  filterButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  requestHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  requestInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  requestIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  requestDetails: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  requestName: {
+    fontWeight: '600',
+  },
+  requestType: {
+    fontSize: 14,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  requestDetailsSection: {},
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  detailText: {
+    fontSize: 14,
+    marginLeft: 8,
+  },
+  reasonText: {
+    fontSize: 14,
+    fontStyle: 'italic',
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  button: {
+    flex: 1,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

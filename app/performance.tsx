@@ -1,17 +1,19 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card } from '@/components/ui';
 import { api } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function PerformanceScreen() {
   const [selectedPeriod, setSelectedPeriod] = useState('month');
   const [selectedDepartment, setSelectedDepartment] = useState('all');
+  const { colors, spacing, borderRadius } = useTheme();
 
   const { data: performanceData, isLoading } = useQuery({
     queryKey: ['performance', selectedPeriod, selectedDepartment],
-    queryFn: () => api.get(`/api/performance?period=${selectedPeriod}&department=${selectedDepartment}`),
+    queryFn: () => api.get(`/performance?period=${selectedPeriod}&department=${selectedDepartment}`),
   });
 
   const { data: departments } = useQuery({
@@ -27,10 +29,10 @@ export default function PerformanceScreen() {
   ];
 
   const getPerformanceColor = (score: number) => {
-    if (score >= 90) return '#4caf50';
-    if (score >= 75) return '#2196f3';
-    if (score >= 60) return '#ff9800';
-    return '#f44336';
+    if (score >= 90) return colors.success;
+    if (score >= 75) return colors.info;
+    if (score >= 60) return colors.warning;
+    return colors.error;
   };
 
   const getPerformanceLabel = (score: number) => {
@@ -41,28 +43,39 @@ export default function PerformanceScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
         <View>
-          <Text className="text-white text-xl font-bold">Performans Değerlendirme</Text>
-          <Text className="text-white/80 mt-1">Personel performans analizleri</Text>
+          <Text style={styles.headerTitle}>Performans Değerlendirme</Text>
+          <Text style={styles.headerSubtitle}>Personel performans analizleri</Text>
         </View>
       </View>
 
-      <View className="px-4 mt-6 mb-6">
-        <View className="flex-row gap-2 mb-4">
+      <View style={[styles.contentContainer, { paddingHorizontal: spacing.lg }]}>
+        <View style={styles.filterRow}>
           {periods.map((period) => (
             <TouchableOpacity
               key={period.id}
               onPress={() => setSelectedPeriod(period.id)}
-              className={`px-4 py-2 rounded-full ${
-                selectedPeriod === period.id ? 'bg-primary-500' : 'bg-gray-200'
-              }`}
+              activeOpacity={0.6}
+              style={[
+                styles.filterButton,
+                selectedPeriod === period.id 
+                  ? { backgroundColor: colors.primary } 
+                  : { backgroundColor: colors.border },
+                { borderRadius: borderRadius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+              ]}
             >
               <Text
-                className={`text-sm font-medium ${
-                  selectedPeriod === period.id ? 'text-white' : 'text-gray-700'
-                }`}
+                style={[
+                  styles.filterButtonText,
+                  selectedPeriod === period.id 
+                    ? { color: '#fff' } 
+                    : { color: colors.text }
+                ]}
               >
                 {period.label}
               </Text>
@@ -70,17 +83,25 @@ export default function PerformanceScreen() {
           ))}
         </View>
 
-        <View className="flex-row gap-2 mb-4">
+        <View style={styles.filterRow}>
           <TouchableOpacity
             onPress={() => setSelectedDepartment('all')}
-            className={`px-4 py-2 rounded-full ${
-              selectedDepartment === 'all' ? 'bg-primary-500' : 'bg-gray-200'
-            }`}
+            activeOpacity={0.6}
+            style={[
+              styles.filterButton,
+              selectedDepartment === 'all' 
+                ? { backgroundColor: colors.primary } 
+                : { backgroundColor: colors.border },
+              { borderRadius: borderRadius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+            ]}
           >
             <Text
-              className={`text-sm font-medium ${
-                selectedDepartment === 'all' ? 'text-white' : 'text-gray-700'
-              }`}
+              style={[
+                styles.filterButtonText,
+                selectedDepartment === 'all' 
+                  ? { color: '#fff' } 
+                  : { color: colors.text }
+              ]}
             >
               Tüm Departmanlar
             </Text>
@@ -89,14 +110,22 @@ export default function PerformanceScreen() {
             <TouchableOpacity
               key={dept.ID}
               onPress={() => setSelectedDepartment(dept.ID)}
-              className={`px-4 py-2 rounded-full ${
-                selectedDepartment === dept.ID ? 'bg-primary-500' : 'bg-gray-200'
-              }`}
+              activeOpacity={0.6}
+              style={[
+                styles.filterButton,
+                selectedDepartment === dept.ID 
+                  ? { backgroundColor: colors.primary } 
+                  : { backgroundColor: colors.border },
+                { borderRadius: borderRadius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+              ]}
             >
               <Text
-                className={`text-sm font-medium ${
-                  selectedDepartment === dept.ID ? 'text-white' : 'text-gray-700'
-                }`}
+                style={[
+                  styles.filterButtonText,
+                  selectedDepartment === dept.ID 
+                    ? { color: '#fff' } 
+                    : { color: colors.text }
+                ]}
               >
                 {dept.DepartmentName}
               </Text>
@@ -105,71 +134,71 @@ export default function PerformanceScreen() {
         </View>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : performanceData?.length > 0 ? (
           performanceData.map((perf: any, index: number) => (
-            <Card key={perf.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-center justify-between mb-3">
-                <View className="flex-row items-center flex-1">
-                  <View className="w-10 h-10 bg-purple-100 rounded-full items-center justify-center">
-                    <MaterialIcons name="person" size={20} color="#9c27b0" />
+            <Card key={perf.ID || index} shadow="sm">
+              <View style={styles.perfHeader}>
+                <View style={styles.perfInfo}>
+                  <View style={[styles.perfIcon, { backgroundColor: `${colors.warning}20`, borderRadius: borderRadius.round }]}>
+                    <MaterialIcons name="person" size={20} color={colors.warning} />
                   </View>
-                  <View className="ml-3 flex-1">
-                    <Text className="font-semibold text-gray-900">{perf.EmployeeName}</Text>
-                    <Text className="text-sm text-gray-600">{perf.Department}</Text>
+                  <View style={styles.perfDetails}>
+                    <Text style={[styles.perfName, { color: colors.text }]}>{perf.EmployeeName || perf.employee_name || perf.employee || 'Bilinmeyen Çalışan'}</Text>
+                    <Text style={[styles.perfDept, { color: colors.textSecondary }]}>{perf.Department || perf.department || perf.dept || '-'}</Text>
                   </View>
                 </View>
                 <View
-                  className="px-3 py-1 rounded-full"
-                  style={{ backgroundColor: `${getPerformanceColor(perf.Score)}20` }}
+                  style={[styles.scoreBadge, { backgroundColor: `${getPerformanceColor(perf.Score || perf.score || 0)}20` }]}
                 >
                   <Text
-                    className="text-lg font-bold"
-                    style={{ color: getPerformanceColor(perf.Score) }}
+                    style={[styles.scoreText, { color: getPerformanceColor(perf.Score || perf.score || 0) }]}
                   >
-                    {perf.Score}
+                    {perf.Score || perf.score || 0}
                   </Text>
                 </View>
               </View>
 
-              <View className="bg-gray-200 rounded-full h-2 mb-3">
+              <View style={[styles.progressBarContainer, { backgroundColor: colors.border, borderRadius: borderRadius.round }]}>
                 <View
-                  className="h-2 rounded-full"
-                  style={{
-                    width: `${perf.Score}%`,
-                    backgroundColor: getPerformanceColor(perf.Score),
-                  }}
+                  style={[
+                    styles.progressBar,
+                    {
+                      width: `${perf.Score || perf.score || 0}%`,
+                      backgroundColor: getPerformanceColor(perf.Score || perf.score || 0),
+                    },
+                    { borderRadius: borderRadius.round }
+                  ]}
                 />
               </View>
 
-              <View className="flex-row justify-between items-center">
+              <View style={styles.perfFooter}>
                 <Text
-                  className="text-sm font-medium"
-                  style={{ color: getPerformanceColor(perf.Score) }}
+                  style={[styles.perfLabel, { color: getPerformanceColor(perf.Score || perf.score || 0) }]}
                 >
-                  {getPerformanceLabel(perf.Score)}
+                  {getPerformanceLabel(perf.Score || perf.score || 0)}
                 </Text>
-                <View className="flex-row items-center">
-                  <MaterialIcons name="trending-up" size={16} color="#9e9e9e" />
-                  <Text className="text-sm text-gray-600 ml-1">
-                    %{perf.Change}
+                <View style={styles.changeInfo}>
+                  <MaterialIcons name="trending-up" size={16} color={colors.border} />
+                  <Text style={[styles.changeText, { color: colors.textSecondary }]}>
+                    %{perf.Change || perf.change || 0}
                   </Text>
                 </View>
               </View>
 
-              <View className="mt-3 pt-3 border-t border-gray-200">
-                <View className="flex-row justify-between">
-                  <View className="flex-row items-center">
-                    <MaterialIcons name="schedule" size={14} color="#9e9e9e" />
-                    <Text className="text-xs text-gray-600 ml-1">
+              <View style={styles.perfStats}>
+                <View style={styles.statsRow}>
+                  <View style={styles.statItem}>
+                    <MaterialIcons name="schedule" size={14} color={colors.border} />
+                    <Text style={[styles.statText, { color: colors.textSecondary }]}>
                       {perf.AttendanceRate}% Katılım
                     </Text>
                   </View>
-                  <View className="flex-row items-center">
-                    <MaterialIcons name="task-alt" size={14} color="#9e9e9e" />
-                    <Text className="text-xs text-gray-600 ml-1">
+                  <View style={styles.statItem}>
+                    <MaterialIcons name="task-alt" size={14} color={colors.border} />
+                    <Text style={[styles.statText, { color: colors.textSecondary }]}>
                       {perf.TaskCompletionRate}% Görev
                     </Text>
                   </View>
@@ -178,13 +207,139 @@ export default function PerformanceScreen() {
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="assessment" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Veri bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Seçilen dönem için performans verisi mevcut değil</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="assessment" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Veri bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Seçilen dönem için performans verisi mevcut değil</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  contentContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterButton: {},
+  filterButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  perfHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  perfInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  perfIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  perfDetails: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  perfName: {
+    fontWeight: '600',
+  },
+  perfDept: {
+    fontSize: 14,
+  },
+  scoreBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+  },
+  scoreText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+  },
+  progressBarContainer: {
+    height: 8,
+    marginBottom: 12,
+  },
+  progressBar: {
+    height: 8,
+  },
+  perfFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  perfLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  changeInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  changeText: {
+    fontSize: 14,
+    marginLeft: 4,
+  },
+  perfStats: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#e5e7eb',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statText: {
+    fontSize: 12,
+    marginLeft: 4,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

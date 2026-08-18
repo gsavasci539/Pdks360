@@ -1,75 +1,21 @@
 {
   "expo": {
-    "name": "PDKS Mobile",
-    "slug": "pdks-mobile",
+    "name": "PDKS",
+    "slug": "pdks",
     "version": "1.0.0",
-    "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
+    "sdkVersion": "57.0.0",
+    "scheme": "pdks",
     "assetBundlePatterns": [
       "**/*"
     ],
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.pdks.mobile",
-      "config": {
-        "googleSignIn": {
-          "reservedClientId": ""
-        }
-      }
-    },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      },
-      "package": "com.pdks.mobile",
-      "permissions": [
-        "ACCESS_FINE_LOCATION",
-        "ACCESS_COARSE_LOCATION",
-        "CAMERA",
-        "RECORD_AUDIO",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE",
-        "ACCESS_NETWORK_STATE",
-        "INTERNET"
-      ]
-    },
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "plugins": [
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Bu uygulamanız konum servisine erişim izni gerekiyor."
-        }
-      ],
-      [
-        "expo-camera",
-        {
-          "cameraPermission": "Bu uygulamanız kamera erişim izni gerekiyor.",
-          "microphonePermission": "Bu uygulamanız mikrofon erişim izni gerekiyor.",
-          "recordAudioAndroid": true
-        }
-      ]
-    ],
     "extra": {
-      "apiBaseUrl": "http://89.252.184.134:5001",
+      "apiBaseUrl": "https://pdks.bytebridge.com.tr/api",
       "eas": {
-        "projectId": "pdks-mobile-project"
+        "projectId": "d4e12944-8d51-45ad-b18e-f72c56ccb928"
       }
-    },
-    "updates": {
-      "url": "https://u.expo.dev/pdks-mobile-project"
-    },
-    "runtimeVersion": {
-      "policy": "appVersion"
     }
   }
 }

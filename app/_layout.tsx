@@ -7,7 +7,14 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { ThemeProvider } from '@/components/ui/ThemeProvider';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider } from '@/store/authStore';
+import { useAuth } from '@/store/authStore';
+import { useRouter } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import {
+  Roboto_400Regular,
+  Roboto_500Medium,
+  Roboto_700Bold,
+} from '@expo-google-fonts/roboto';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -16,7 +23,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 1000 * 60 * 5, // 5 minutes
-      cacheTime: 1000 * 60 * 10, // 10 minutes
+      gcTime: 1000 * 60 * 10, // 10 minutes
       retry: 2,
       refetchOnWindowFocus: false,
     },
@@ -25,83 +32,67 @@ const queryClient = new QueryClient({
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    'Roboto-Regular': require('@expo-google-fonts/roboto/Roboto_400Regular.ttf'),
-    'Roboto-Medium': require('@expo-google-fonts/roboto/Roboto_500Medium.ttf'),
-    'Roboto-Bold': require('@expo-google-fonts/roboto/Roboto_700Bold.ttf'),
+    Roboto_400Regular,
+    Roboto_500Medium,
+    Roboto_700Bold,
   });
 
   // Expo Router uses Error Boundaries to catch errors in the navigation tree.
   useEffect(() => {
-    if (error) throw error;
+    if (error) {
+      console.warn('Font loading error:', error);
+      // Don't throw the error, allow the app to load with system fonts
+    }
   }, [error]);
 
   useEffect(() => {
-    if (loaded) {
+    if (loaded || error) {
+      // Hide splash screen even if fonts failed to load
       SplashScreen.hideAsync();
     }
-  }, [loaded]);
+  }, [loaded, error]);
 
-  if (!loaded) {
+  if (!loaded && !error) {
     return null;
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <ThemeProvider>
-        <AuthProvider>
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
           <RootLayoutNav />
-        </AuthProvider>
-      </ThemeProvider>
-    </QueryClientProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }
 
 function RootLayoutNav() {
+  const { token, isLoading, checkAuth, isAuthenticated } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace('/(tabs)');
+    } else if (!isLoading && !isAuthenticated) {
+      router.replace('/(auth)/login');
+    }
+  }, [isAuthenticated, isLoading, router]);
+
+  if (isLoading) {
+    return null;
+  }
+
   return (
     <>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen 
-          name="attendance/[id]" 
-          options={{ 
-            title: 'Devam Detayı',
-            headerShown: true,
-            presentation: 'card'
-          }} 
-        />
-        <Stack.Screen 
-          name="employees/[id]" 
-          options={{ 
-            title: 'Personel Detayı',
-            headerShown: true,
-            presentation: 'card'
-          }} 
-        />
-        <Stack.Screen 
-          name="leave/[id]" 
-          options={{ 
-            title: 'İzin Detayı',
-            headerShown: true,
-            presentation: 'card'
-          }} 
-        />
-        <Stack.Screen 
-          name="reports/[type]" 
-          options={{ 
-            title: 'Raporlar',
-            headerShown: true,
-            presentation: 'card'
-          }} 
-        />
-        <Stack.Screen 
-          name="modal" 
-          options={{ 
-            presentation: 'modal',
-            headerShown: false
-          }} 
-        />
       </Stack>
     </>
   );

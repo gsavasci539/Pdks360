@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input } from '@/components/ui';
 import { api } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function CafeteriaScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -40,7 +42,7 @@ export default function CafeteriaScreen() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      api.put(`/api/cafeteria/${id}`, data),
+      api.put(`/cafeteria/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cafeteria'] });
       setShowForm(false);
@@ -55,7 +57,7 @@ export default function CafeteriaScreen() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/api/cafeteria/${id}`),
+    mutationFn: (id: string) => api.delete(`/cafeteria/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cafeteria'] });
       Alert.alert('Başarılı', 'Yemek kaydı silindi');
@@ -126,6 +128,7 @@ export default function CafeteriaScreen() {
   };
 
   const getMealIcon = (meal: string) => {
+    if (!meal) return 'restaurant-menu';
     switch (meal.toLowerCase()) {
       case 'kahvaltı':
         return 'free-breakfast';
@@ -139,15 +142,16 @@ export default function CafeteriaScreen() {
   };
 
   const getStatusColor = (status: string) => {
+    if (!status) return colors.textSecondary;
     switch (status.toLowerCase()) {
       case 'approved':
-        return '#4caf50';
+        return colors.success;
       case 'rejected':
-        return '#f44336';
+        return colors.error;
       case 'pending':
-        return '#ff9800';
+        return colors.warning;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
@@ -157,16 +161,20 @@ export default function CafeteriaScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <View className="flex-row justify-between items-start">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-white text-xl font-bold">Yemekhane</Text>
-            <Text className="text-white/80 mt-1">Yemek kayıt yönetimi</Text>
+            <Text style={styles.headerTitle}>Yemekhane</Text>
+            <Text style={styles.headerSubtitle}>Yemek kayıt yönetimi</Text>
           </View>
           <TouchableOpacity
             onPress={() => setShowForm(true)}
-            className="bg-white/20 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={24} color="white" />
           </TouchableOpacity>
@@ -174,9 +182,9 @@ export default function CafeteriaScreen() {
       </View>
 
       {showForm && (
-        <View className="px-4 -mt-4">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {editMode ? 'Kayıt Güncelle' : 'Yeni Kayıt'}
             </Text>
             <Input
@@ -184,112 +192,222 @@ export default function CafeteriaScreen() {
               value={formData.employeeId}
               onChangeText={(text: string) => setFormData({ ...formData, employeeId: text })}
               icon="person"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Tarih"
               value={formData.date}
               onChangeText={(text: string) => setFormData({ ...formData, date: text })}
               icon="calendar-today"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Öğün (Kahvaltı/Öğle/Akşam)"
               value={formData.meal}
               onChangeText={(text: string) => setFormData({ ...formData, meal: text })}
               icon="restaurant"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Notlar"
               value={formData.notes}
               onChangeText={(text: string) => setFormData({ ...formData, notes: text })}
               icon="note"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
-            <View className="flex-row gap-3">
+            <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
               <Button
                 title="İptal"
                 onPress={handleCancel}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title={editMode ? 'Güncelle' : 'Ekle'}
                 onPress={handleSubmit}
                 loading={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
         </View>
       )}
 
-      <View className="px-4 mt-6 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Kayıtlar ({entries?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : entries?.length > 0 ? (
           entries.map((entry: any, index: number) => (
-            <Card key={entry.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center flex-1">
-                  <View className="w-10 h-10 bg-orange-100 rounded-full items-center justify-center">
+            <Card key={entry.ID || index} shadow="sm">
+              <View style={styles.entryHeader}>
+                <View style={styles.entryInfo}>
+                  <View style={[styles.entryIcon, { backgroundColor: `${colors.warning}20`, borderRadius: borderRadius.round }]}>
                     <MaterialIcons
                       name={getMealIcon(entry.Meal)}
                       size={20}
-                      color="#ff9800"
+                      color={colors.warning}
                     />
                   </View>
-                  <View className="ml-3 flex-1">
-                    <Text className="font-semibold text-gray-900">
-                      {entry.EmployeeName || entry.EmployeeId}
+                  <View style={styles.entryDetails}>
+                    <Text style={[styles.entryName, { color: colors.text }]}>
+                      {entry.EmployeeName || entry.employee_name || entry.EmployeeId || entry.employee_id || 'Bilinmeyen Çalışan'}
                     </Text>
-                    <View className="flex-row items-center mt-1">
-                      <Text className="text-sm text-gray-600">
-                        {entry.Meal} - {formatDate(entry.Date)}
+                    <View style={styles.entryMeta}>
+                      <Text style={[styles.entryMetaText, { color: colors.textSecondary }]}>
+                        {entry.Meal || entry.meal || entry.meal_type || '-'} - {formatDate(entry.Date || entry.date || entry.entry_date || '-')}
                       </Text>
-                      {entry.Shuttle && (
-                        <MaterialIcons name="directions-bus" size={16} color="#2196f3" />
+                      {(entry.Shuttle || entry.shuttle) && (
+                        <MaterialIcons name="directions-bus" size={16} color={colors.info} />
                       )}
                     </View>
                   </View>
                 </View>
-                <View className="flex-row items-center gap-2">
+                <View style={styles.entryActions}>
                   <View
-                    className="px-2 py-1 rounded-full"
-                    style={{ backgroundColor: `${getStatusColor(entry.Status)}20` }}
+                    style={[styles.statusBadge, { backgroundColor: `${getStatusColor(entry.Status || entry.status || entry.entry_status)}20`, borderRadius: borderRadius.round }]}
                   >
                     <Text
-                      className="text-xs font-medium"
-                      style={{ color: getStatusColor(entry.Status) }}
+                      style={[styles.statusBadgeText, { color: getStatusColor(entry.Status || entry.status || entry.entry_status) }]}
                     >
-                      {entry.Status}
+                      {entry.Status || entry.status || entry.entry_status || '-'}
                     </Text>
                   </View>
-                  <TouchableOpacity onPress={() => handleEdit(entry)}>
-                    <MaterialIcons name="edit" size={20} color="#2196f3" />
+                  <TouchableOpacity onPress={() => handleEdit(entry)} activeOpacity={0.6}>
+                    <MaterialIcons name="edit" size={20} color={colors.info} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(entry)}>
-                    <MaterialIcons name="delete" size={20} color="#f44336" />
+                  <TouchableOpacity onPress={() => handleDelete(entry)} activeOpacity={0.6}>
+                    <MaterialIcons name="delete" size={20} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               </View>
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="restaurant-menu" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Kayıt bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Yeni kayıt eklemek için + butonuna tıklayın</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="restaurant-menu" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Kayıt bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Yeni kayıt eklemek için + butonuna tıklayın</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  addButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 8,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  listContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  entryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  entryInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  entryIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  entryDetails: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  entryName: {
+    fontWeight: '600',
+  },
+  entryMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  entryMetaText: {
+    fontSize: 14,
+  },
+  entryActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

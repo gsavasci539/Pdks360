@@ -1,14 +1,16 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, ScrollView, FlatList, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input, Chip } from '@/components/ui';
 import { shiftsAPI } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function ShiftsScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -65,7 +67,7 @@ export default function ShiftsScreen() {
     },
   });
 
-  const handleSubmit = () => {
+  const handleSubmit = useCallback(() => {
     if (!formData.shift_name || !formData.start_time || !formData.end_time) {
       Alert.alert('Eksik Bilgi', 'Lütfen tüm zorunlu alanları doldurunuz');
       return;
@@ -76,21 +78,21 @@ export default function ShiftsScreen() {
     } else {
       createMutation.mutate(formData);
     }
-  };
+  }, [formData, editMode, selectedShift, updateMutation, createMutation]);
 
-  const handleEdit = (shift: any) => {
+  const handleEdit = useCallback((shift: any) => {
     setSelectedShift(shift);
     setEditMode(true);
     setFormData({
-      shift_name: shift.ShiftName,
-      start_time: shift.StartTime,
-      end_time: shift.EndTime,
-      description: shift.Description || '',
+      shift_name: shift.ShiftName || shift.shift_name || shift.name || '',
+      start_time: shift.StartTime || shift.start_time || shift.start || '',
+      end_time: shift.EndTime || shift.end_time || shift.end || '',
+      description: shift.Description || shift.description || shift.desc || '',
     });
     setShowForm(true);
-  };
+  }, []);
 
-  const handleDelete = (shift: any) => {
+  const handleDelete = useCallback((shift: any) => {
     Alert.alert(
       'Vardiya Sil',
       'Bu vardiyayı silmek istediğinize emin misiniz?',
@@ -103,16 +105,16 @@ export default function ShiftsScreen() {
         },
       ]
     );
-  };
+  }, [deleteMutation]);
 
-  const handleCancel = () => {
+  const handleCancel = useCallback(() => {
     setShowForm(false);
     setEditMode(false);
     setSelectedShift(null);
     setFormData({ shift_name: '', start_time: '', end_time: '', description: '' });
-  };
+  }, []);
 
-  const calculateDuration = (startTime: string, endTime: string) => {
+  const calculateDuration = useCallback((startTime: string, endTime: string) => {
     const [startHours, startMinutes] = startTime.split(':').map(Number);
     const [endHours, endMinutes] = endTime.split(':').map(Number);
     
@@ -128,20 +130,59 @@ export default function ShiftsScreen() {
     const minutes = durationMinutes % 60;
     
     return `${hours} saat ${minutes} dakika`;
-  };
+  }, []);
+
+  const renderShiftItem = useCallback(({ item }: { item: any }) => (
+    <Card key={item.ID || item.id || item.shift_id} shadow="sm">
+      <View style={styles.shiftHeader}>
+        <View style={styles.shiftInfo}>
+          <Text style={[styles.shiftName, { color: colors.text }]}>{item.ShiftName || item.shift_name || item.name || 'İsimsiz Vardiya'}</Text>
+          {(item.Description || item.description) && (
+            <Text style={[styles.shiftDescription, { color: colors.textSecondary }]}>{item.Description || item.description || '-'}</Text>
+          )}
+        </View>
+        <View style={styles.shiftActions}>
+          <TouchableOpacity onPress={() => handleEdit(item)} activeOpacity={0.6}>
+            <MaterialIcons name="edit" size={20} color={colors.info} />
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => handleDelete(item)} activeOpacity={0.6}>
+            <MaterialIcons name="delete" size={20} color={colors.error} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.shiftMeta}>
+        <MaterialIcons name="access-time" size={16} color={colors.success} />
+        <Text style={[styles.shiftMetaText, { color: colors.textSecondary }]}>
+          {item.StartTime || item.start_time || item.start || '-'} - {item.EndTime || item.end_time || item.end || '-'}
+        </Text>
+      </View>
+
+      <View style={styles.shiftMeta}>
+        <MaterialIcons name="schedule" size={16} color={colors.warning} />
+        <Text style={[styles.shiftMetaText, { color: colors.textSecondary }]}>
+          Süre: {calculateDuration(item.StartTime, item.EndTime)}
+        </Text>
+      </View>
+    </Card>
+  ), [colors, handleEdit, handleDelete, calculateDuration]);
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
       {/* Header */}
-      <View className="bg-primary-500 p-6 pb-8">
-        <View className="flex-row justify-between items-start">
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-white text-xl font-bold">Vardiya Yönetimi</Text>
-            <Text className="text-white/80 mt-1">Çalışma saatleri tanımları</Text>
+            <Text style={styles.headerTitle}>Vardiya Yönetimi</Text>
+            <Text style={styles.headerSubtitle}>Çalışma saatleri tanımları</Text>
           </View>
           <TouchableOpacity
             onPress={() => setShowForm(true)}
-            className="bg-white/20 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={24} color="white" />
           </TouchableOpacity>
@@ -150,9 +191,9 @@ export default function ShiftsScreen() {
 
       {/* Shift Form */}
       {showForm && (
-        <View className="px-4 -mt-4">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {editMode ? 'Vardiya Düzenle' : 'Yeni Vardiya'}
             </Text>
             
@@ -162,7 +203,7 @@ export default function ShiftsScreen() {
               value={formData.shift_name}
               onChangeText={(text: string) => setFormData({ ...formData, shift_name: text })}
               icon="work"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -171,7 +212,7 @@ export default function ShiftsScreen() {
               value={formData.start_time}
               onChangeText={(text: string) => setFormData({ ...formData, start_time: text })}
               icon="schedule"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -180,7 +221,7 @@ export default function ShiftsScreen() {
               value={formData.end_time}
               onChangeText={(text: string) => setFormData({ ...formData, end_time: text })}
               icon="schedule"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -191,21 +232,21 @@ export default function ShiftsScreen() {
               icon="description"
               multiline
               numberOfLines={3}
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
-            <View className="flex-row gap-3">
+            <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
               <Button
                 title="İptal"
                 onPress={handleCancel}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title={editMode ? 'Güncelle' : 'Oluştur'}
                 onPress={handleSubmit}
                 loading={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
@@ -213,58 +254,128 @@ export default function ShiftsScreen() {
       )}
 
       {/* Shifts List */}
-      <View className="px-4 mt-6 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Vardiyalar ({shifts?.length || 0})
         </Text>
         
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : shifts?.length > 0 ? (
-          shifts.map((shift: any, index: number) => (
-            <Card key={shift.ID || index} className="p-4 mb-3">
-              <View className="flex-row justify-between items-start mb-3">
-                <View className="flex-1">
-                  <Text className="font-bold text-gray-900 text-lg">{shift.ShiftName}</Text>
-                  {shift.Description && (
-                    <Text className="text-gray-600 text-sm mt-1">{shift.Description}</Text>
-                  )}
-                </View>
-                <View className="flex-row gap-2">
-                  <TouchableOpacity onPress={() => handleEdit(shift)}>
-                    <MaterialIcons name="edit" size={20} color="#2196f3" />
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(shift)}>
-                    <MaterialIcons name="delete" size={20} color="#f44336" />
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <View className="flex-row items-center mb-2">
-                <MaterialIcons name="access-time" size={16} color="#4caf50" />
-                <Text className="ml-2 text-sm text-gray-600">
-                  {shift.StartTime} - {shift.EndTime}
-                </Text>
-              </View>
-
-              <View className="flex-row items-center">
-                <MaterialIcons name="schedule" size={16} color="#ff9800" />
-                <Text className="ml-2 text-sm text-gray-600">
-                  Süre: {calculateDuration(shift.StartTime, shift.EndTime)}
-                </Text>
-              </View>
-            </Card>
-          ))
+          <FlatList
+            data={shifts}
+            renderItem={renderShiftItem}
+            keyExtractor={(item) => String(item.ID)}
+            contentContainerStyle={{ paddingBottom: spacing.lg }}
+          />
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="work-outline" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Vardiya bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Yeni vardiya oluşturmak için + butonuna tıklayın</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="work-outline" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Vardiya bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Yeni vardiya oluşturmak için + butonuna tıklayın</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  addButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 8,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  listContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  shiftHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  shiftInfo: {
+    flex: 1,
+  },
+  shiftName: {
+    fontWeight: 'bold',
+    fontSize: 18,
+  },
+  shiftDescription: {
+    fontSize: 14,
+    marginTop: 4,
+  },
+  shiftActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  shiftMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  shiftMetaText: {
+    marginLeft: 8,
+    fontSize: 14,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

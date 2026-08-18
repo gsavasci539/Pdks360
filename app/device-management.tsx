@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input } from '@/components/ui';
 import { api } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function DeviceManagementScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -40,7 +42,7 @@ export default function DeviceManagementScreen() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      api.put(`/api/devices/${id}`, data),
+      api.put(`/devices/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['devices'] });
       setShowForm(false);
@@ -55,7 +57,7 @@ export default function DeviceManagementScreen() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/api/devices/${id}`),
+    mutationFn: (id: string) => api.delete(`/devices/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['devices'] });
       Alert.alert('Başarılı', 'Cihaz silindi');
@@ -126,6 +128,7 @@ export default function DeviceManagementScreen() {
   };
 
   const getDeviceIcon = (type: string) => {
+    if (!type) return 'devices';
     switch (type.toLowerCase()) {
       case 'rfid':
         return 'nfc';
@@ -141,29 +144,34 @@ export default function DeviceManagementScreen() {
   };
 
   const getStatusColor = (status: string) => {
+    if (!status) return colors.textSecondary;
     switch (status.toLowerCase()) {
       case 'active':
-        return '#4caf50';
+        return colors.success;
       case 'inactive':
-        return '#f44336';
+        return colors.error;
       case 'maintenance':
-        return '#ff9800';
+        return colors.warning;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <View className="flex-row justify-between items-start">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-white text-xl font-bold">Cihaz Yönetimi</Text>
-            <Text className="text-white/80 mt-1">Sistem cihazları</Text>
+            <Text style={styles.headerTitle}>Cihaz Yönetimi</Text>
+            <Text style={styles.headerSubtitle}>Sistem cihazları</Text>
           </View>
           <TouchableOpacity
             onPress={() => setShowForm(true)}
-            className="bg-white/20 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={24} color="white" />
           </TouchableOpacity>
@@ -171,9 +179,9 @@ export default function DeviceManagementScreen() {
       </View>
 
       {showForm && (
-        <View className="px-4 -mt-4">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {editMode ? 'Cihaz Güncelle' : 'Yeni Cihaz'}
             </Text>
             <Input
@@ -181,106 +189,221 @@ export default function DeviceManagementScreen() {
               value={formData.name}
               onChangeText={(text: string) => setFormData({ ...formData, name: text })}
               icon="devices"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Cihaz Tipi"
               value={formData.type}
               onChangeText={(text: string) => setFormData({ ...formData, type: text })}
               icon="category"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Seri Numarası"
               value={formData.serialNumber}
               onChangeText={(text: string) => setFormData({ ...formData, serialNumber: text })}
               icon="tag"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Konum"
               value={formData.location}
               onChangeText={(text: string) => setFormData({ ...formData, location: text })}
               icon="location-on"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
-            <View className="flex-row gap-3">
+            <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
               <Button
                 title="İptal"
                 onPress={handleCancel}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title={editMode ? 'Güncelle' : 'Ekle'}
                 onPress={handleSubmit}
                 loading={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
         </View>
       )}
 
-      <View className="px-4 mt-6 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Cihazlar ({devices?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : devices?.length > 0 ? (
           devices.map((device: any, index: number) => (
-            <Card key={device.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center flex-1">
-                  <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center">
+            <Card key={device.ID || index} shadow="sm">
+              <View style={styles.deviceRow}>
+                <View style={styles.deviceInfo}>
+                  <View style={[styles.deviceIcon, { backgroundColor: `${colors.info}20`, borderRadius: borderRadius.round }]}>
                     <MaterialIcons
                       name={getDeviceIcon(device.Type)}
                       size={20}
-                      color="#2196f3"
+                      color={colors.info}
                     />
                   </View>
-                  <View className="ml-3 flex-1">
-                    <Text className="font-semibold text-gray-900">{device.Name}</Text>
-                    <Text className="text-sm text-gray-600">{device.Type}</Text>
-                    <Text className="text-xs text-gray-500 mt-1">
-                      {device.SerialNumber} - {device.Location}
+                  <View style={styles.deviceDetails}>
+                    <Text style={[styles.deviceName, { color: colors.text }]}>{device.Name || device.name || device.device_name || 'İsimsiz Cihaz'}</Text>
+                    <Text style={[styles.deviceType, { color: colors.textSecondary }]}>{device.Type || device.type || device.device_type || '-'}</Text>
+                    <Text style={[styles.deviceSerial, { color: colors.textSecondary }]}>
+                      {device.SerialNumber || device.serial_number || device.serial || '-'} - {device.Location || device.location || device.loc || '-'}
                     </Text>
                   </View>
                 </View>
-                <View className="flex-row items-center gap-2">
+                <View style={styles.deviceActions}>
                   <View
-                    className="px-2 py-1 rounded-full"
-                    style={{ backgroundColor: `${getStatusColor(device.Status)}20` }}
+                    style={[
+                      styles.statusBadge,
+                      { backgroundColor: `${getStatusColor(device.Status || device.status || device.device_status)}20`, borderRadius: borderRadius.round }
+                    ]}
                   >
                     <Text
-                      className="text-xs font-medium"
-                      style={{ color: getStatusColor(device.Status) }}
+                      style={[
+                        styles.statusText,
+                        { color: getStatusColor(device.Status || device.status || device.device_status) }
+                      ]}
                     >
-                      {device.Status}
+                      {device.Status || device.status || device.device_status || '-'}
                     </Text>
                   </View>
-                  <TouchableOpacity onPress={() => handleEdit(device)}>
-                    <MaterialIcons name="edit" size={20} color="#2196f3" />
+                  <TouchableOpacity onPress={() => handleEdit(device)} activeOpacity={0.6}>
+                    <MaterialIcons name="edit" size={20} color={colors.info} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(device)}>
-                    <MaterialIcons name="delete" size={20} color="#f44336" />
+                  <TouchableOpacity onPress={() => handleDelete(device)} activeOpacity={0.6}>
+                    <MaterialIcons name="delete" size={20} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               </View>
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="devices" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Cihaz bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Yeni cihaz eklemek için + butonuna tıklayın</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="devices" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Cihaz bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Yeni cihaz eklemek için + butonuna tıklayın</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  addButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 8,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  listContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  deviceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  deviceInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  deviceIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  deviceDetails: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  deviceName: {
+    fontWeight: '600',
+  },
+  deviceType: {
+    fontSize: 14,
+  },
+  deviceSerial: {
+    fontSize: 12,
+    marginTop: 4,
+  },
+  deviceActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

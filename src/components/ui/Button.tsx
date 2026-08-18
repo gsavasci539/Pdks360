@@ -1,5 +1,5 @@
 import React from 'react';
-import { TouchableOpacity, Text, ActivityIndicator, View, StyleSheet } from 'react-native';
+import { TouchableOpacity, Text, ActivityIndicator, View, StyleSheet, ViewStyle } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useTheme } from './ThemeProvider';
 
@@ -11,8 +11,8 @@ interface ButtonProps {
   variant?: 'contained' | 'outlined' | 'text';
   color?: string;
   icon?: keyof typeof MaterialIcons.glyphMap;
-  style?: any;
-  className?: string;
+  style?: ViewStyle;
+  testID?: string;
 }
 
 export const Button: React.FC<ButtonProps> = ({
@@ -24,13 +24,18 @@ export const Button: React.FC<ButtonProps> = ({
   color,
   icon,
   style,
-  className = '',
+  testID,
 }) => {
-  const { colors } = useTheme();
+  const { colors, spacing, borderRadius } = useTheme();
   const buttonColor = color || colors.primary;
 
   const buttonStyles = [
     styles.button,
+    {
+      paddingVertical: spacing.md,
+      paddingHorizontal: spacing.xl,
+      borderRadius: borderRadius.lg,
+    },
     variant === 'contained' && { backgroundColor: buttonColor },
     variant === 'outlined' && {
       backgroundColor: 'transparent',
@@ -53,8 +58,8 @@ export const Button: React.FC<ButtonProps> = ({
       onPress={onPress}
       disabled={disabled || loading}
       style={buttonStyles}
-      className={className}
-      activeOpacity={0.7}
+      activeOpacity={0.6}
+      testID={testID}
     >
       {loading ? (
         <ActivityIndicator color={variant === 'contained' ? '#ffffff' : buttonColor} />
@@ -77,9 +82,6 @@ export const Button: React.FC<ButtonProps> = ({
 
 const styles = StyleSheet.create({
   button: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 48,

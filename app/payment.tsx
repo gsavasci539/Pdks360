@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Chip } from '@/components/ui';
 import { useAuth } from '@/store/authStore';
 import { formatCurrency } from '@/utils/helpers';
-import axios from 'axios';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 const pricingTable = [
   {
@@ -55,6 +55,7 @@ const pricingTable = [
 
 export default function PaymentScreen() {
   const { user } = useAuth();
+  const { colors, spacing, borderRadius } = useTheme();
   const [selectedPackage, setSelectedPackage] = useState('Standart');
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'yearly'>('monthly');
   const [showPaymentForm, setShowPaymentForm] = useState(false);
@@ -83,38 +84,57 @@ export default function PaymentScreen() {
   const pkg = pricingTable.find(p => p.paket === selectedPackage);
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <Text className="text-white text-xl font-bold">Ödeme ve Paketler</Text>
-        <Text className="text-white/80 mt-1">Paket seçimi ve ödeme işlemleri</Text>
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <Text style={styles.headerTitle}>Ödeme ve Paketler</Text>
+        <Text style={styles.headerSubtitle}>Paket seçimi ve ödeme işlemleri</Text>
       </View>
 
-      <View className="px-4 -mt-4">
-        <View className="flex-row gap-2 mb-4">
+      <View style={[styles.pricingContainer, { paddingHorizontal: spacing.lg }]}>
+        <View style={[styles.billingRow, { marginBottom: spacing.md }]}>
           <TouchableOpacity
             onPress={() => setBillingPeriod('monthly')}
-            className={`flex-1 py-2 px-4 rounded-lg ${
-              billingPeriod === 'monthly' ? 'bg-primary-500' : 'bg-gray-200'
-            }`}
+            activeOpacity={0.6}
+            style={[
+              styles.billingButton,
+              billingPeriod === 'monthly' 
+                ? { backgroundColor: colors.primary } 
+                : { backgroundColor: colors.border },
+              { borderRadius: borderRadius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+            ]}
           >
             <Text
-              className={`text-center font-semibold ${
-                billingPeriod === 'monthly' ? 'text-white' : 'text-gray-700'
-              }`}
+              style={[
+                styles.billingButtonText,
+                billingPeriod === 'monthly' 
+                  ? { color: '#fff' } 
+                  : { color: colors.text }
+              ]}
             >
               Aylık
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => setBillingPeriod('yearly')}
-            className={`flex-1 py-2 px-4 rounded-lg ${
-              billingPeriod === 'yearly' ? 'bg-primary-500' : 'bg-gray-200'
-            }`}
+            activeOpacity={0.6}
+            style={[
+              styles.billingButton,
+              billingPeriod === 'yearly' 
+                ? { backgroundColor: colors.primary } 
+                : { backgroundColor: colors.border },
+              { borderRadius: borderRadius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+            ]}
           >
             <Text
-              className={`text-center font-semibold ${
-                billingPeriod === 'yearly' ? 'text-white' : 'text-gray-700'
-              }`}
+              style={[
+                styles.billingButtonText,
+                billingPeriod === 'yearly' 
+                  ? { color: '#fff' } 
+                  : { color: colors.text }
+              ]}
             >
               Yıllık
             </Text>
@@ -125,53 +145,52 @@ export default function PaymentScreen() {
           <TouchableOpacity
             key={pkg.paket}
             onPress={() => handlePackageSelect(pkg.paket)}
-            className={`mb-3 ${pkg.highlight ? 'transform scale-105' : ''}`}
+            activeOpacity={0.6}
+            style={styles.packageCard}
           >
             <Card
-              className={`p-4 ${
-                pkg.highlight ? 'border-2 border-green-500' : 'border border-gray-200'
-              }`}
+              style={styles.card}
+              shadow={pkg.highlight ? "lg" : "sm"}
             >
-              <View className="flex-row justify-between items-start mb-3">
+              <View style={styles.cardHeader}>
                 <View>
-                  <Text className="text-xl font-bold text-gray-900">{pkg.paket}</Text>
+                  <Text style={styles.packageName}>{pkg.paket}</Text>
                   <Chip
-                    label={pkg.support}
+                    label={pkg.destek}
                     color={pkg.highlight ? 'success' : 'info'}
                     size="small"
-                    className="mt-1"
                   />
                 </View>
                 {pkg.highlight && (
-                  <MaterialIcons name="workspace-premium" size={24} color="#4caf50" />
+                  <MaterialIcons name="workspace-premium" size={24} color={colors.success} />
                 )}
               </View>
 
-              <View className="mb-3">
-                <Text className="text-2xl font-bold text-primary-600">
+              <View style={styles.priceSection}>
+                <Text style={[styles.price, { color: colors.primary }]}>
                   {billingPeriod === 'monthly' ? pkg.aylik : pkg.yillik}
                 </Text>
-                <Text className="text-sm text-gray-600">
+                <Text style={[styles.pricePeriod, { color: colors.textSecondary }]}>
                   {billingPeriod === 'monthly' ? 'aylık' : 'yıllık'}
                 </Text>
               </View>
 
-              <View className="space-y-2">
-                <View className="flex-row items-center">
-                  <MaterialIcons name="people" size={16} color="#6b7280" />
-                  <Text className="ml-2 text-gray-600">Çalışan Limiti: {pkg.calisanLimiti}</Text>
+              <View style={styles.features}>
+                <View style={styles.feature}>
+                  <MaterialIcons name="people" size={16} color={colors.border} />
+                  <Text style={[styles.featureText, { color: colors.textSecondary }]}>Çalışan Limiti: {pkg.calisanLimiti}</Text>
                 </View>
-                <View className="flex-row items-center">
-                  <MaterialIcons name="location-on" size={16} color="#6b7280" />
-                  <Text className="ml-2 text-gray-600">Lokasyon Limiti: {pkg.lokasyonLimiti}</Text>
+                <View style={styles.feature}>
+                  <MaterialIcons name="location-on" size={16} color={colors.border} />
+                  <Text style={[styles.featureText, { color: colors.textSecondary }]}>Lokasyon Limiti: {pkg.lokasyonLimiti}</Text>
                 </View>
-                <View className="flex-row items-center">
-                  <MaterialIcons name="nfc" size={16} color="#6b7280" />
-                  <Text className="ml-2 text-gray-600">RFID Kart Limiti: {pkg.rfidKartLimiti}</Text>
+                <View style={styles.feature}>
+                  <MaterialIcons name="nfc" size={16} color={colors.border} />
+                  <Text style={[styles.featureText, { color: colors.textSecondary }]}>RFID Kart Limiti: {pkg.rfidKartLimiti}</Text>
                 </View>
-                <View className="flex-row items-center">
-                  <MaterialIcons name="build" size={16} color="#6b7280" />
-                  <Text className="ml-2 text-gray-600">Donanım: {pkg.donanimFiyati}</Text>
+                <View style={styles.feature}>
+                  <MaterialIcons name="build" size={16} color={colors.border} />
+                  <Text style={[styles.featureText, { color: colors.textSecondary }]}>Donanım: {pkg.donanimFiyati}</Text>
                 </View>
               </View>
 
@@ -179,26 +198,26 @@ export default function PaymentScreen() {
                 title="Seç"
                 onPress={() => handlePackageSelect(pkg.paket)}
                 variant={selectedPackage === pkg.paket ? 'contained' : 'outlined'}
-                className="mt-4"
+                style={styles.selectButton}
               />
             </Card>
           </TouchableOpacity>
         ))}
       </View>
 
-      <View className="px-4 mt-6 mb-6">
-        <Card className="p-4">
-          <Text className="font-bold text-gray-900 mb-3">Seçilen Paket</Text>
-          <View className="bg-gray-50 p-4 rounded-lg">
-            <Text className="text-xl font-bold text-gray-900">{pkg?.paket}</Text>
-            <Text className="text-2xl font-bold text-primary-600 mt-2">
+      <View style={[styles.summaryContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="lg">
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Seçilen Paket</Text>
+          <View style={[styles.summaryBox, { backgroundColor: colors.canvas, borderRadius: borderRadius.lg }]}>
+            <Text style={[styles.summaryPackage, { color: colors.text }]}>{pkg?.paket}</Text>
+            <Text style={[styles.summaryPrice, { color: colors.primary }]}>
               {billingPeriod === 'monthly' ? pkg?.aylik : pkg?.yillik}
             </Text>
             <Button
               title="Ödeme Yap"
               onPress={handlePayment}
               icon="payment"
-              className="mt-4"
+              style={styles.paymentButton}
             />
           </View>
         </Card>
@@ -206,3 +225,97 @@ export default function PaymentScreen() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  pricingContainer: {
+    marginTop: -16,
+  },
+  billingRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  billingButton: {},
+  billingButtonText: {
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  packageCard: {
+    marginBottom: 12,
+  },
+  card: {
+    padding: 16,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  packageName: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  priceSection: {
+    marginBottom: 12,
+  },
+  price: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  pricePeriod: {
+    fontSize: 14,
+  },
+  features: {
+    gap: 8,
+  },
+  feature: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  featureText: {
+    marginLeft: 8,
+  },
+  selectButton: {
+    marginTop: 16,
+  },
+  summaryContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  summaryBox: {
+    padding: 16,
+  },
+  summaryPackage: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  summaryPrice: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginTop: 8,
+  },
+  paymentButton: {
+    marginTop: 16,
+  },
+});

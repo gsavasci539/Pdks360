@@ -1,23 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert, PermissionsAndroid, Platform } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, PermissionsAndroid, Platform, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
-import * as SecureStore from 'expo-secure-store';
 import { Card, Button, Chip } from '@/components/ui';
 import { attendanceAPI } from '@/services/api';
 import { formatDate, formatTime } from '@/utils/helpers';
 import { useAuth } from '@/store/authStore';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function AttendanceScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [currentLocation, setCurrentLocation] = useState<any>(null);
   const [locationPermission, setLocationPermission] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState<'today' | 'week' | 'month'>('today');
+  const [selectedFilter, setSelectedFilter] = useState<'today' | 'week' | 'month' | 'year'>('today');
 
   // Request location permission
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function AttendanceScreen() {
         getCurrentLocation();
       }
     } catch (err) {
-      console.error('Location permission error:', err);
+      // Silent fail - location permission error
     }
   };
 
@@ -54,7 +55,7 @@ export default function AttendanceScreen() {
         longitude: location.coords.longitude,
       });
     } catch (err) {
-      console.error('Error getting location:', err);
+      // Silent fail - location error
     }
   };
 
@@ -105,7 +106,7 @@ export default function AttendanceScreen() {
     checkInMutation.mutate({
       latitude: currentLocation?.latitude,
       longitude: currentLocation?.longitude,
-      employeeId: user?.id,
+      employeeId: user?.id || '',
     });
   };
 
@@ -123,7 +124,7 @@ export default function AttendanceScreen() {
     checkOutMutation.mutate({
       latitude: currentLocation?.latitude,
       longitude: currentLocation?.longitude,
-      employeeId: user?.id,
+      employeeId: user?.id || '',
     });
   };
 
@@ -135,29 +136,34 @@ export default function AttendanceScreen() {
   const hasCheckedOut = attendanceData?.today?.checkOut;
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+      testID="attendance-screen"
+    >
       {/* Header */}
-      <View className="bg-primary-500 p-6 pb-8">
-        <Text className="text-white text-xl font-bold">Devam Kontrolü</Text>
-        <Text className="text-white/80 mt-1">
-          {formatDate(new Date(), 'DD MMMM YYYY, dddd')}
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <Text style={styles.headerTitle}>Devam Kontrolü</Text>
+        <Text style={styles.headerSubtitle} testID="attendance-date">
+          {formatDate(new Date(), 'dd MMMM yyyy, EEEE')}
         </Text>
       </View>
 
       {/* Quick Actions */}
-      <View className="px-4 -mt-4">
-        <Card className="p-4">
-          <View className="flex-row gap-3">
+      <View style={[styles.quickActionsContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="lg">
+          <View style={styles.buttonRow}>
             <Button
               title="Giriş Yap"
               icon="login"
               onPress={handleCheckIn}
               loading={checkInMutation.isPending}
               disabled={hasCheckedIn}
-              className="flex-1"
-              style={{
-                backgroundColor: hasCheckedIn ? '#d1d5db' : '#4caf50',
-              }}
+              style={[
+                styles.button,
+                { backgroundColor: hasCheckedIn ? colors.border : colors.success }
+              ] as any}
+              testID="check-in-button"
             />
             <Button
               title="Çıkış Yap"
@@ -165,25 +171,28 @@ export default function AttendanceScreen() {
               onPress={handleCheckOut}
               loading={checkOutMutation.isPending}
               disabled={!hasCheckedIn || hasCheckedOut}
-              className="flex-1"
-              style={{
-                backgroundColor: !hasCheckedIn || hasCheckedOut ? '#d1d5db' : '#f44336',
-              }}
+              style={[
+                styles.button,
+                { backgroundColor: !hasCheckedIn || hasCheckedOut ? colors.border : colors.error }
+              ] as any}
+              testID="check-out-button"
             />
           </View>
 
           <TouchableOpacity
             onPress={handleQRScan}
-            className="mt-3 bg-gray-100 p-4 rounded-lg flex-row items-center justify-center"
+            activeOpacity={0.6}
+            style={[styles.qrButton, { backgroundColor: colors.canvas, borderRadius: borderRadius.lg }]}
+            testID="qr-scan-button"
           >
-            <MaterialIcons name="qr-code-scanner" size={24} color="#2196f3" />
-            <Text className="ml-2 font-semibold text-gray-700">QR Kod ile Giriş/Çıkış</Text>
+            <MaterialIcons name="qr-code-scanner" size={24} color={colors.info} />
+            <Text style={[styles.qrButtonText, { color: colors.text }]}>QR Kod ile Giriş/Çıkış</Text>
           </TouchableOpacity>
 
           {currentLocation && (
-            <View className="mt-3 flex-row items-center">
-              <MaterialIcons name="location-on" size={16} color="#4caf50" />
-              <Text className="ml-1 text-sm text-gray-600">
+            <View style={styles.locationRow} testID="location-info">
+              <MaterialIcons name="location-on" size={16} color={colors.success} />
+              <Text style={[styles.locationText, { color: colors.textSecondary }]}>
                 Konum: {currentLocation.latitude.toFixed(4)}, {currentLocation.longitude.toFixed(4)}
               </Text>
             </View>
@@ -192,44 +201,43 @@ export default function AttendanceScreen() {
       </View>
 
       {/* Today's Status */}
-      <View className="px-4 mt-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">Bugünün Durumu</Text>
-        <Card className="p-4">
-          <View className="flex-row justify-between items-center mb-4">
-            <View className="flex-1">
-              <Text className="text-sm text-gray-600">Giriş Saati</Text>
-              <Text className="text-xl font-bold text-gray-900 mt-1">
+      <View style={[styles.statusContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Bugünün Durumu</Text>
+        <Card shadow="md">
+          <View style={styles.statusRow}>
+            <View style={styles.statusItem}>
+              <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>Giriş Saati</Text>
+              <Text style={[styles.statusValue, { color: colors.text }]}>
                 {attendanceData?.today?.checkIn ? formatTime(attendanceData.today.checkIn) : '--:--'}
               </Text>
             </View>
-            <View className="flex-1 items-center">
-              <Text className="text-sm text-gray-600">Çıkış Saati</Text>
-              <Text className="text-xl font-bold text-gray-900 mt-1">
+            <View style={[styles.statusItem, styles.statusItemCenter]}>
+              <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>Çıkış Saati</Text>
+              <Text style={[styles.statusValue, { color: colors.text }]}>
                 {attendanceData?.today?.checkOut ? formatTime(attendanceData.today.checkOut) : '--:--'}
               </Text>
             </View>
-            <View className="flex-1 items-end">
-              <Text className="text-sm text-gray-600">Toplam Süre</Text>
-              <Text className="text-xl font-bold text-primary-600 mt-1">
+            <View style={[styles.statusItem, styles.statusItemEnd]}>
+              <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>Toplam Süre</Text>
+              <Text style={[styles.statusValue, styles.statusValuePrimary, { color: colors.primary }]}>
                 {attendanceData?.today?.totalHours || '0h'}
               </Text>
             </View>
           </View>
 
-          <View className="h-px bg-gray-200 my-3" />
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-          <View className="flex-row justify-between">
+          <View style={styles.statusDetailsRow}>
             <View>
-              <Text className="text-sm text-gray-600">Durum</Text>
+              <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>Durum</Text>
               <Chip
                 label={hasCheckedIn ? (hasCheckedOut ? 'Tamamlandı' : 'İçeride') : 'Giriş Yapılmadı'}
                 color={hasCheckedIn ? (hasCheckedOut ? 'success' : 'warning') : 'error'}
-                className="mt-1"
               />
             </View>
             <View>
-              <Text className="text-sm text-gray-600">Gecikme</Text>
-              <Text className="font-semibold text-gray-900 mt-1">
+              <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>Gecikme</Text>
+              <Text style={[styles.statusValueSmall, { color: colors.text }]}>
                 {attendanceData?.today?.isLate ? 'Evet' : 'Hayır'}
               </Text>
             </View>
@@ -238,22 +246,30 @@ export default function AttendanceScreen() {
       </View>
 
       {/* Filter Tabs */}
-      <View className="px-4 mt-6">
-        <View className="flex-row gap-2">
-          {(['today', 'week', 'month'] as const).map((filter) => (
+      <View style={[styles.filterContainer, { paddingHorizontal: spacing.lg }]}>
+        <View style={styles.filterRow}>
+          {(['today', 'week', 'month', 'year'] as const).map((filter) => (
             <TouchableOpacity
               key={filter}
               onPress={() => setSelectedFilter(filter)}
-              className={`flex-1 py-2 px-4 rounded-lg ${
-                selectedFilter === filter ? 'bg-primary-500' : 'bg-gray-200'
-              }`}
+              activeOpacity={0.6}
+              style={[
+                styles.filterButton,
+                selectedFilter === filter 
+                  ? { backgroundColor: colors.primary } 
+                  : { backgroundColor: colors.border },
+                { borderRadius: borderRadius.lg }
+              ]}
             >
               <Text
-                className={`text-center font-semibold ${
-                  selectedFilter === filter ? 'text-white' : 'text-gray-700'
-                }`}
+                style={[
+                  styles.filterButtonText,
+                  selectedFilter === filter 
+                    ? { color: '#fff' } 
+                    : { color: colors.text }
+                ]}
               >
-                {filter === 'today' ? 'Bugün' : filter === 'week' ? 'Bu Hafta' : 'Bu Ay'}
+                {filter === 'today' ? 'Bugün' : filter === 'week' ? 'Bu Hafta' : filter === 'month' ? 'Bu Ay' : 'Bu Yıl'}
               </Text>
             </TouchableOpacity>
           ))}
@@ -261,53 +277,53 @@ export default function AttendanceScreen() {
       </View>
 
       {/* Attendance History */}
-      <View className="px-4 mt-4 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">Geçmiş Kayıtlar</Text>
-        <Card className="p-4">
+      <View style={[styles.historyContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Geçmiş Kayıtlar</Text>
+        <Card shadow="md">
           {isLoading ? (
-            <View className="py-8 items-center">
-              <Text className="text-gray-600">Yükleniyor...</Text>
+            <View style={styles.loadingContainer}>
+              <Text style={[styles.loadingText, { color: colors.textSecondary }]}>Yükleniyor...</Text>
             </View>
           ) : attendanceData?.history?.length > 0 ? (
             attendanceData.history.map((record: any, index: number) => (
               <View
                 key={index}
-                className={`py-3 ${
-                  index < attendanceData.history.length - 1 ? 'border-b border-gray-100' : ''
-                }`}
+                style={[
+                  styles.historyRow,
+                  index < attendanceData.history.length - 1 ? [styles.historyRowBorder, { borderBottomColor: colors.border }] : null
+                ]}
               >
-                <View className="flex-row justify-between items-start">
-                  <View className="flex-1">
-                    <Text className="font-semibold text-gray-900">
-                      {formatDate(record.date, 'DD MMMM YYYY')}
+                <View style={styles.historyRowContent}>
+                  <View style={styles.historyInfo}>
+                    <Text style={[styles.historyDate, { color: colors.text }]}>
+                      {formatDate(record.date || record.Date || record.attendance_date || '-', 'dd MMMM yyyy')}
                     </Text>
-                    <View className="flex-row items-center mt-1">
-                      <MaterialIcons name="login" size={16} color="#4caf50" />
-                      <Text className="ml-1 text-sm text-gray-600">
-                        {formatTime(record.checkIn)}
+                    <View style={styles.historyTimes}>
+                      <MaterialIcons name="login" size={16} color={colors.success} />
+                      <Text style={[styles.historyTime, { color: colors.textSecondary }]}>
+                        {formatTime(record.checkIn || record.CheckIn || record.check_in || record.entry_time || '-')}
                       </Text>
-                      <MaterialIcons name="logout" size={16} color="#f44336" className="ml-3" />
-                      <Text className="ml-1 text-sm text-gray-600">
-                        {record.checkOut ? formatTime(record.checkOut) : '--:--'}
+                      <MaterialIcons name="logout" size={16} color={colors.error} style={styles.logoutIcon} />
+                      <Text style={[styles.historyTime, { color: colors.textSecondary }]}>
+                        {(record.checkOut || record.CheckOut || record.check_out || record.exit_time) ? formatTime(record.checkOut || record.CheckOut || record.check_out || record.exit_time) : '--:--'}
                       </Text>
                     </View>
                   </View>
-                  <View className="text-right">
-                    <Text className="font-semibold text-gray-900">{record.totalHours}</Text>
+                  <View style={styles.historyRight}>
+                    <Text style={[styles.historyHours, { color: colors.text }]}>{record.totalHours || record.TotalHours || record.total_hours || record.work_hours || '-'}</Text>
                     <Chip
-                      label={record.status}
-                      color={record.status === 'Present' ? 'success' : 'warning'}
+                      label={record.status || record.Status || record.attendance_status || '-'}
+                      color={(record.status || record.Status || record.attendance_status) === 'Present' ? 'success' : 'warning'}
                       size="small"
-                      className="mt-1"
                     />
                   </View>
                 </View>
               </View>
             ))
           ) : (
-            <View className="py-8 items-center">
-              <MaterialIcons name="history" size={48} color="#d1d5db" />
-              <Text className="text-gray-500 mt-2">Kayıt bulunamadı</Text>
+            <View style={styles.emptyContainer}>
+              <MaterialIcons name="history" size={48} color={colors.border} />
+              <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Kayıt bulunamadı</Text>
             </View>
           )}
         </Card>
@@ -315,3 +331,167 @@ export default function AttendanceScreen() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  quickActionsContainer: {
+    marginTop: -16,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  qrButton: {
+    marginTop: 12,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrButtonText: {
+    marginLeft: 8,
+    fontWeight: '600',
+  },
+  locationRow: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  locationText: {
+    marginLeft: 4,
+    fontSize: 14,
+  },
+  statusContainer: {
+    marginTop: 24,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  statusItem: {
+    flex: 1,
+  },
+  statusLabel: {
+    fontSize: 14,
+  },
+  statusValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginTop: 4,
+  },
+  statusValuePrimary: {},
+  statusItemCenter: {
+    alignItems: 'center',
+  },
+  statusItemEnd: {
+    alignItems: 'flex-end',
+  },
+  divider: {
+    height: 1,
+    marginVertical: 12,
+  },
+  statusDetailsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  chip: {
+    marginTop: 4,
+  },
+  statusValueSmall: {
+    fontWeight: '600',
+    marginTop: 4,
+  },
+  filterContainer: {
+    marginTop: 24,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  filterButton: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  filterButtonText: {
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  historyContainer: {
+    marginTop: 16,
+    marginBottom: 24,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  historyRow: {
+    paddingVertical: 12,
+  },
+  historyRowBorder: {
+    borderBottomWidth: 1,
+  },
+  historyRowContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  historyInfo: {
+    flex: 1,
+  },
+  historyDate: {
+    fontWeight: '600',
+  },
+  historyTimes: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  historyTime: {
+    marginLeft: 4,
+    fontSize: 14,
+  },
+  logoutIcon: {
+    marginLeft: 12,
+  },
+  historyRight: {
+    alignItems: 'flex-end',
+  },
+  historyHours: {
+    fontWeight: '600',
+  },
+  emptyContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  emptyText: {
+    marginTop: 8,
+  },
+});

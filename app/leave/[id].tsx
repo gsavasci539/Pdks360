@@ -1,16 +1,18 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Chip } from '@/components/ui';
 import { leaveRequestsAPI } from '@/services/api';
 import { formatDate } from '@/utils/helpers';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function LeaveDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
 
   const { data: leaveRequest, isLoading } = useQuery({
     queryKey: ['leave-request', id],
@@ -64,7 +66,7 @@ export default function LeaveDetailScreen() {
         { text: 'İptal', style: 'cancel' },
         {
           text: 'Reddet',
-          onPress: (reason) => {
+          onPress: (reason?: string) => {
             if (reason) {
               rejectMutation.mutate(reason);
             }
@@ -85,114 +87,117 @@ export default function LeaveDetailScreen() {
 
   if (isLoading) {
     return (
-      <View className="flex-1 bg-gray-50 justify-center items-center">
-        <Text className="text-gray-600">Yükleniyor...</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.canvas }]}>
+        <Text>Yükleniyor...</Text>
       </View>
     );
   }
 
   if (!leaveRequest) {
     return (
-      <View className="flex-1 bg-gray-50 justify-center items-center">
-        <MaterialIcons name="event-note" size={64} color="#d1d5db" />
-        <Text className="text-gray-500 mt-4">İzin talebi bulunamadı</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.canvas }]}>
+        <MaterialIcons name="event-note" size={64} color={colors.border} />
+        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>İzin talebi bulunamadı</Text>
       </View>
     );
   }
 
   const status = leaveRequest.LeaveRequestStatus || leaveRequest.status || 'Pending';
-  const isPending = status.toLowerCase() === 'pending';
+  const isPending = status?.toLowerCase() === 'pending';
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
       {/* Header */}
-      <View className="bg-primary-500 p-6 pb-8">
-        <TouchableOpacity onPress={() => router.back()} className="mb-4">
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <TouchableOpacity onPress={() => router.back()} activeOpacity={0.6} style={styles.backButton}>
           <MaterialIcons name="arrow-back" size={24} color="white" />
         </TouchableOpacity>
-        <Text className="text-white text-xl font-bold">İzin Detayı</Text>
+        <Text style={styles.headerTitle}>İzin Detayı</Text>
       </View>
 
       {/* Status Card */}
-      <View className="px-4 -mt-4">
-        <Card className="p-4">
-          <View className="flex-row justify-between items-center mb-3">
-            <Text className="font-bold text-gray-900 text-lg">
+      <View style={[styles.statusCardContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {leaveRequest.LeaveType || leaveRequest.leave_type}
             </Text>
             <Chip
               label={status}
               color={
-                status.toLowerCase() === 'approved'
+                status?.toLowerCase() === 'approved'
                   ? 'success'
-                  : status.toLowerCase() === 'rejected'
+                  : status?.toLowerCase() === 'rejected'
                   ? 'error'
                   : 'warning'
               }
             />
           </View>
 
-          <View className="flex-row items-center mb-2">
-            <MaterialIcons name="person" size={16} color="#6b7280" />
-            <Text className="ml-2 text-gray-600">
+          <View style={styles.infoRow}>
+            <MaterialIcons name="person" size={16} color={colors.textSecondary} />
+            <Text style={[styles.infoText, { color: colors.textSecondary }]}>
               {leaveRequest.FirstName} {leaveRequest.LastName}
             </Text>
           </View>
 
-          <View className="flex-row items-center">
-            <MaterialIcons name="business" size={16} color="#6b7280" />
-            <Text className="ml-2 text-gray-600">{leaveRequest.Department || '-'}</Text>
+          <View style={styles.infoRow}>
+            <MaterialIcons name="business" size={16} color={colors.textSecondary} />
+            <Text style={[styles.infoText, { color: colors.textSecondary }]}>{leaveRequest.Department || '-'}</Text>
           </View>
         </Card>
       </View>
 
       {/* Leave Details */}
-      <View className="px-4 mt-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">İzin Bilgileri</Text>
-        <Card className="p-4">
-          <View className="flex-row items-center py-3 border-b border-gray-100">
-            <View className="w-10 h-10 bg-blue-100 rounded-full items-center justify-center">
-              <MaterialIcons name="event" size={20} color="#2196f3" />
+      <View style={styles.sectionContainer}>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>İzin Bilgileri</Text>
+        <Card shadow="sm">
+          <View style={styles.detailRow}>
+            <View style={[styles.detailIcon, { backgroundColor: `${colors.info}20`, borderRadius: borderRadius.round }]}>
+              <MaterialIcons name="event" size={20} color={colors.info} />
             </View>
-            <View className="ml-3 flex-1">
-              <Text className="text-sm text-gray-600">Başlangıç Tarihi</Text>
-              <Text className="font-semibold text-gray-900">
+            <View style={styles.detailContent}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Başlangıç Tarihi</Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
                 {formatDate(leaveRequest.StartDate)}
               </Text>
             </View>
           </View>
 
-          <View className="flex-row items-center py-3 border-b border-gray-100">
-            <View className="w-10 h-10 bg-red-100 rounded-full items-center justify-center">
-              <MaterialIcons name="event" size={20} color="#f44336" />
+          <View style={styles.detailRow}>
+            <View style={[styles.detailIcon, { backgroundColor: `${colors.error}20`, borderRadius: borderRadius.round }]}>
+              <MaterialIcons name="event" size={20} color={colors.error} />
             </View>
-            <View className="ml-3 flex-1">
-              <Text className="text-sm text-gray-600">Bitiş Tarihi</Text>
-              <Text className="font-semibold text-gray-900">
+            <View style={styles.detailContent}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Bitiş Tarihi</Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
                 {formatDate(leaveRequest.EndDate)}
               </Text>
             </View>
           </View>
 
-          <View className="flex-row items-center py-3 border-b border-gray-100">
-            <View className="w-10 h-10 bg-green-100 rounded-full items-center justify-center">
-              <MaterialIcons name="schedule" size={20} color="#4caf50" />
+          <View style={styles.detailRow}>
+            <View style={[styles.detailIcon, { backgroundColor: `${colors.success}20`, borderRadius: borderRadius.round }]}>
+              <MaterialIcons name="schedule" size={20} color={colors.success} />
             </View>
-            <View className="ml-3 flex-1">
-              <Text className="text-sm text-gray-600">Toplam Gün</Text>
-              <Text className="font-semibold text-gray-900">
+            <View style={styles.detailContent}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Toplam Gün</Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
                 {calculateDays(leaveRequest.StartDate, leaveRequest.EndDate)} gün
               </Text>
             </View>
           </View>
 
-          <View className="flex-row items-center py-3">
-            <View className="w-10 h-10 bg-purple-100 rounded-full items-center justify-center">
-              <MaterialIcons name="access-time" size={20} color="#9c27b0" />
+          <View style={styles.detailRow}>
+            <View style={[styles.detailIcon, { backgroundColor: `${colors.warning}20`, borderRadius: borderRadius.round }]}>
+              <MaterialIcons name="access-time" size={20} color={colors.warning} />
             </View>
-            <View className="ml-3 flex-1">
-              <Text className="text-sm text-gray-600">Oluşturulma Tarihi</Text>
-              <Text className="font-semibold text-gray-900">
+            <View style={styles.detailContent}>
+              <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>Oluşturulma Tarihi</Text>
+              <Text style={[styles.detailValue, { color: colors.text }]}>
                 {formatDate(leaveRequest.CreatedAt)}
               </Text>
             </View>
@@ -202,33 +207,33 @@ export default function LeaveDetailScreen() {
 
       {/* Reason */}
       {leaveRequest.Reason && (
-        <View className="px-4 mt-6">
-          <Text className="text-lg font-bold text-gray-900 mb-3">İzin Nedeni</Text>
-          <Card className="p-4">
-            <Text className="text-gray-700">{leaveRequest.Reason}</Text>
+        <View style={[styles.sectionContainer, { paddingHorizontal: spacing.lg }]}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>İzin Nedeni</Text>
+          <Card shadow="sm">
+            <Text style={[styles.reasonText, { color: colors.text }]}>{leaveRequest.Reason}</Text>
           </Card>
         </View>
       )}
 
       {/* Actions */}
       {isPending && (
-        <View className="px-4 mt-6 mb-6">
-          <View className="flex-row gap-3">
+        <View style={[styles.actionsContainer, { paddingHorizontal: spacing.lg }]}>
+          <View style={styles.buttonRow}>
             <Button
               title="Onayla"
               icon="check"
               onPress={handleApprove}
               loading={approveMutation.isPending}
-              className="flex-1"
+              style={styles.button}
             />
             <Button
               title="Reddet"
               icon="close"
-              color="#f44336"
+              color={colors.error}
               variant="outlined"
               onPress={handleReject}
               loading={rejectMutation.isPending}
-              className="flex-1"
+              style={styles.button}
             />
           </View>
         </View>
@@ -236,3 +241,95 @@ export default function LeaveDetailScreen() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyText: {
+    marginTop: 16,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  backButton: {
+    marginBottom: 16,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  statusCardContainer: {
+    marginTop: -16,
+  },
+  card: {},
+  cardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    fontSize: 18,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  infoText: {
+    marginLeft: 8,
+  },
+  sectionContainer: {
+    marginTop: 24,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  detailIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  detailContent: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  detailLabel: {
+    fontSize: 14,
+  },
+  detailValue: {
+    fontWeight: '600',
+  },
+  reasonText: {},
+  actionsContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+});

@@ -1,14 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input, Chip } from '@/components/ui';
 import { useAuth } from '@/store/authStore';
 import { formatCurrency } from '@/utils/helpers';
-import axios from 'axios';
+import { employeesAPI, salaryAPI } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function SalaryScreen() {
   const { user } = useAuth();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [employeeId, setEmployeeId] = useState('');
   const [baseSalary, setBaseSalary] = useState('');
@@ -19,7 +21,7 @@ export default function SalaryScreen() {
 
   const { data: employees, isLoading } = useQuery({
     queryKey: ['employees'],
-    queryFn: () => axios.get('http://89.252.184.134:5001/employees').then(res => res.data),
+    queryFn: employeesAPI.getAll,
   });
 
   const calculateSalary = async () => {
@@ -29,7 +31,7 @@ export default function SalaryScreen() {
     }
 
     try {
-      const response = await axios.post('http://89.252.184.134:5001/calculate-salary', {
+      const response = await salaryAPI.calculate({
         employee_id: employeeId,
         base_salary: parseFloat(baseSalary) || 0,
         overtime_rate: parseFloat(overtimeRate) || 0,
@@ -52,35 +54,46 @@ export default function SalaryScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <Text className="text-white text-xl font-bold">Maaş Hesaplama</Text>
-        <Text className="text-white/80 mt-1">Personel maaş hesaplama ve raporlama</Text>
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <Text style={styles.headerTitle}>Maaş Hesaplama</Text>
+        <Text style={styles.headerSubtitle}>Personel maaş hesaplama ve raporlama</Text>
       </View>
 
-      <View className="px-4 -mt-4">
-        <Card className="p-4">
-          <Text className="font-bold text-gray-900 mb-3">Çalışan Seç</Text>
-          
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-3">
-            <View className="flex-row gap-2">
+      <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="lg">
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Çalışan Seç</Text>
+
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
+            <View style={styles.employeeRow}>
               {employees?.map((emp: any) => (
                 <TouchableOpacity
-                  key={emp.ID}
+                  key={emp.ID || emp.id || emp.employee_id}
                   onPress={() => {
-                    setEmployeeId(String(emp.ID));
-                    setBaseSalary(String(emp.BaseSalary || 0));
+                    setEmployeeId(String(emp.ID || emp.id || emp.employee_id));
+                    setBaseSalary(String(emp.BaseSalary || emp.base_salary || emp.base_salary_amount || 0));
                   }}
-                  className={`px-4 py-2 rounded-lg ${
-                    employeeId === String(emp.ID) ? 'bg-primary-500' : 'bg-gray-200'
-                  }`}
+                  activeOpacity={0.6}
+                  style={[
+                    styles.employeeChip,
+                    employeeId === String(emp.ID || emp.id || emp.employee_id) 
+                      ? { backgroundColor: colors.primary } 
+                      : { backgroundColor: colors.border },
+                    { borderRadius: borderRadius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+                  ]}
                 >
                   <Text
-                    className={`font-semibold ${
-                      employeeId === String(emp.ID) ? 'text-white' : 'text-gray-700'
-                    }`}
+                    style={[
+                      styles.employeeChipText,
+                      employeeId === String(emp.ID || emp.id || emp.employee_id) 
+                        ? { color: '#fff' } 
+                        : { color: colors.text }
+                    ]}
                   >
-                    {emp.FirstName} {emp.LastName}
+                    {emp.FirstName || emp.first_name || emp.first} {emp.LastName || emp.last_name || emp.last || ''}
                   </Text>
                 </TouchableOpacity>
               ))}
@@ -93,7 +106,7 @@ export default function SalaryScreen() {
             onChangeText={setBaseSalary}
             icon="payments"
             keyboardType="numeric"
-            className="mb-3"
+            style={styles.input}
           />
 
           <Input
@@ -102,7 +115,7 @@ export default function SalaryScreen() {
             onChangeText={setOvertimeRate}
             icon="trending-up"
             keyboardType="numeric"
-            className="mb-3"
+            style={styles.input}
           />
 
           <Input
@@ -111,34 +124,34 @@ export default function SalaryScreen() {
             onChangeText={setOvertimeHours}
             icon="schedule"
             keyboardType="numeric"
-            className="mb-3"
+            style={styles.input}
           />
 
           <Button
             title="Hesapla"
             onPress={calculateSalary}
             icon="calculate"
-            className="mb-3"
+            style={styles.calculateButton}
           />
 
           {totalSalary !== null && (
-            <View className="bg-green-50 p-4 rounded-lg">
-              <Text className="text-gray-600 text-sm">Toplam Maaş</Text>
-              <Text className="text-2xl font-bold text-green-600">
+            <View style={[styles.resultContainer, { backgroundColor: `${colors.success}10`, borderRadius: borderRadius.lg }]}>
+              <Text style={[styles.resultLabel, { color: colors.textSecondary }]}>Toplam Maaş</Text>
+              <Text style={[styles.resultValue, { color: colors.success }]}>
                 {formatCurrency(totalSalary)}
               </Text>
             </View>
           )}
 
           {message && (
-            <Text className={`text-sm mt-2 ${message.includes('hata') ? 'text-red-600' : 'text-green-600'}`}>
+            <Text style={[styles.messageText, message.includes('hata') ? { color: colors.error } : { color: colors.success }]}>
               {message}
             </Text>
           )}
         </Card>
       </View>
 
-      <View className="px-4 mt-6 mb-6">
+      <View style={[styles.exportContainer, { paddingHorizontal: spacing.lg }]}>
         <Button
           title="Excel Dışa Aktar"
           onPress={exportExcel}
@@ -149,3 +162,60 @@ export default function SalaryScreen() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  employeeRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  employeeChip: {},
+  employeeChipText: {
+    fontWeight: '600',
+  },
+  input: {},
+  calculateButton: {
+    marginBottom: 12,
+  },
+  resultContainer: {
+    padding: 16,
+  },
+  resultLabel: {
+    fontSize: 14,
+  },
+  resultValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  messageText: {
+    fontSize: 14,
+    marginTop: 8,
+  },
+  exportContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+});

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -7,11 +7,13 @@ import { Card, Button, Chip, Input } from '@/components/ui';
 import { leaveRequestsAPI, leaveTypesAPI } from '@/services/api';
 import { formatDate } from '@/utils/helpers';
 import { useAuth } from '@/store/authStore';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function LeaveScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showRequestForm, setShowRequestForm] = useState(false);
   const [formData, setFormData] = useState({
@@ -64,6 +66,7 @@ export default function LeaveScreen() {
 
   const filteredRequests = leaveRequests?.filter((request: any) => {
     const status = request.LeaveRequestStatus || request.status || 'Pending';
+    if (!status) return false;
     return status.toLowerCase() === selectedTab;
   });
 
@@ -76,17 +79,21 @@ export default function LeaveScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
       {/* Header */}
-      <View className="bg-primary-500 p-6 pb-8">
-        <View className="flex-row justify-between items-start">
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-white text-xl font-bold">İzin Yönetimi</Text>
-            <Text className="text-white/80 mt-1">İzin talepleri ve onaylar</Text>
+            <Text style={styles.headerTitle}>İzin Yönetimi</Text>
+            <Text style={styles.headerSubtitle}>İzin talepleri ve onaylar</Text>
           </View>
           <TouchableOpacity
             onPress={() => setShowRequestForm(!showRequestForm)}
-            className="bg-white/20 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={24} color="white" />
           </TouchableOpacity>
@@ -95,28 +102,36 @@ export default function LeaveScreen() {
 
       {/* Request Form */}
       {showRequestForm && (
-        <View className="px-4 -mt-4">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">Yeni İzin Talebi</Text>
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>Yeni İzin Talebi</Text>
             
-            <View className="mb-3">
-              <Text className="text-sm text-gray-600 mb-1">İzin Türü</Text>
+            <View style={[styles.formField, { marginBottom: spacing.md }]}>
+              <Text style={[styles.fieldLabel, { color: colors.textSecondary, marginBottom: spacing.sm }]}>İzin Türü</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View className="flex-row gap-2">
+                <View style={styles.leaveTypeRow}>
                   {leaveTypes?.map((type: any) => (
                     <TouchableOpacity
                       key={type.ID}
                       onPress={() => setFormData({ ...formData, leaveType: type.Name })}
-                      className={`px-4 py-2 rounded-lg ${
-                        formData.leaveType === type.Name ? 'bg-primary-500' : 'bg-gray-200'
-                      }`}
+                      activeOpacity={0.6}
+                      style={[
+                        styles.leaveTypeButton,
+                        formData.leaveType === (type.Name || type.name || type.leave_type) 
+                          ? { backgroundColor: colors.primary } 
+                          : { backgroundColor: colors.border },
+                        { borderRadius: borderRadius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+                      ]}
                     >
                       <Text
-                        className={`font-semibold ${
-                          formData.leaveType === type.Name ? 'text-white' : 'text-gray-700'
-                        }`}
+                        style={[
+                          styles.leaveTypeButtonText,
+                          formData.leaveType === (type.Name || type.name || type.leave_type) 
+                            ? { color: '#fff' } 
+                            : { color: colors.text }
+                        ]}
                       >
-                        {type.Name}
+                        {type.Name || type.name || type.leave_type || '-'}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -126,20 +141,20 @@ export default function LeaveScreen() {
 
             <Input
               label="Başlangıç Tarihi"
-              placeholder="YYYY-MM-DD"
+              placeholder="yyyy-MM-DD"
               value={formData.startDate}
               onChangeText={(text) => setFormData({ ...formData, startDate: text })}
               icon="event"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
               label="Bitiş Tarihi"
-              placeholder="YYYY-MM-DD"
+              placeholder="yyyy-MM-DD"
               value={formData.endDate}
               onChangeText={(text) => setFormData({ ...formData, endDate: text })}
               icon="event"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
             <Input
@@ -150,21 +165,21 @@ export default function LeaveScreen() {
               icon="description"
               multiline
               numberOfLines={3}
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
 
-            <View className="flex-row gap-3">
+            <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
               <Button
                 title="İptal"
                 onPress={() => setShowRequestForm(false)}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title="Talep Oluştur"
                 onPress={handleSubmitRequest}
                 loading={requestMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
@@ -172,20 +187,28 @@ export default function LeaveScreen() {
       )}
 
       {/* Status Tabs */}
-      <View className="px-4 mt-6">
-        <View className="flex-row gap-2">
+      <View style={[styles.tabsContainer, { paddingHorizontal: spacing.lg }]}>
+        <View style={styles.tabRow}>
           {(['pending', 'approved', 'rejected'] as const).map((status) => (
             <TouchableOpacity
               key={status}
               onPress={() => setSelectedTab(status)}
-              className={`flex-1 py-2 px-4 rounded-lg ${
-                selectedTab === status ? 'bg-primary-500' : 'bg-gray-200'
-              }`}
+              activeOpacity={0.6}
+              style={[
+                styles.tabButton,
+                selectedTab === status 
+                  ? { backgroundColor: colors.primary } 
+                  : { backgroundColor: colors.border },
+                { borderRadius: borderRadius.lg, paddingVertical: spacing.sm, paddingHorizontal: spacing.md }
+              ]}
             >
               <Text
-                className={`text-center font-semibold ${
-                  selectedTab === status ? 'text-white' : 'text-gray-700'
-                }`}
+                style={[
+                  styles.tabButtonText,
+                  selectedTab === status 
+                    ? { color: '#fff' } 
+                    : { color: colors.text }
+                ]}
               >
                 {status === 'pending' ? 'Bekleyen' : status === 'approved' ? 'Onaylanan' : 'Reddedilen'}
               </Text>
@@ -195,25 +218,26 @@ export default function LeaveScreen() {
       </View>
 
       {/* Leave Requests List */}
-      <View className="px-4 mt-4 mb-6">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : filteredRequests?.length > 0 ? (
           filteredRequests.map((request: any, index: number) => (
             <TouchableOpacity
               key={request.RequestID || index}
               onPress={() => router.push(`/leave/${request.RequestID}`)}
-              className="mb-3"
+              activeOpacity={0.6}
+              style={styles.requestCard}
             >
-              <Card className="p-4">
-                <View className="flex-row justify-between items-start mb-3">
-                  <View className="flex-1">
-                    <Text className="font-bold text-gray-900 text-lg">
+              <Card shadow="sm">
+                <View style={styles.requestHeader}>
+                  <View style={styles.requestInfo}>
+                    <Text style={[styles.requestTitle, { color: colors.text }]}>
                       {request.LeaveType || request.leave_type}
                     </Text>
-                    <Text className="text-gray-600 text-sm mt-1">
+                    <Text style={[styles.requestEmployee, { color: colors.textSecondary }]}>
                       {request.FirstName} {request.LastName}
                     </Text>
                   </View>
@@ -222,9 +246,9 @@ export default function LeaveScreen() {
                       request.LeaveRequestStatus || request.status || 'Pending'
                     }
                     color={
-                      (request.LeaveRequestStatus || request.status || 'Pending').toLowerCase() === 'approved'
+                      (request.LeaveRequestStatus || request.status || 'Pending')?.toLowerCase() === 'approved'
                         ? 'success'
-                        : (request.LeaveRequestStatus || request.status || 'Pending').toLowerCase() === 'rejected'
+                        : (request.LeaveRequestStatus || request.status || 'Pending')?.toLowerCase() === 'rejected'
                         ? 'error'
                         : 'warning'
                     }
@@ -232,32 +256,32 @@ export default function LeaveScreen() {
                   />
                 </View>
 
-                <View className="flex-row items-center mb-2">
-                  <MaterialIcons name="event" size={16} color="#6b7280" />
-                  <Text className="ml-2 text-sm text-gray-600">
+                <View style={styles.requestMeta}>
+                  <MaterialIcons name="event" size={16} color={colors.textSecondary} />
+                  <Text style={[styles.requestMetaText, { color: colors.textSecondary }]}>
                     {formatDate(request.StartDate)} - {formatDate(request.EndDate)}
                   </Text>
                 </View>
 
-                <View className="flex-row items-center">
-                  <MaterialIcons name="schedule" size={16} color="#6b7280" />
-                  <Text className="ml-2 text-sm text-gray-600">
+                <View style={styles.requestMeta}>
+                  <MaterialIcons name="schedule" size={16} color={colors.textSecondary} />
+                  <Text style={[styles.requestMetaText, { color: colors.textSecondary }]}>
                     {calculateDays(request.StartDate, request.EndDate)} gün
                   </Text>
                 </View>
 
                 {request.Reason && (
-                  <View className="mt-3 pt-3 border-t border-gray-100">
-                    <Text className="text-sm text-gray-600">{request.Reason}</Text>
+                  <View style={[styles.requestReason, { borderTopColor: colors.border }]}>
+                    <Text style={[styles.requestReasonText, { color: colors.textSecondary }]}>{request.Reason}</Text>
                   </View>
                 )}
               </Card>
             </TouchableOpacity>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="event-note" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="event-note" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
               {selectedTab === 'pending' ? 'Bekleyen izin talebi yok' : 
                selectedTab === 'approved' ? 'Onaylanan izin talebi yok' : 
                'Reddedilen izin talebi yok'}
@@ -268,3 +292,126 @@ export default function LeaveScreen() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  addButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 8,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  formField: {},
+  fieldLabel: {
+    fontSize: 14,
+  },
+  leaveTypeRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  leaveTypeButton: {},
+  leaveTypeButtonText: {
+    fontWeight: '600',
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  tabsContainer: {
+    marginTop: 24,
+  },
+  tabRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  tabButton: {
+    flex: 1,
+  },
+  tabButtonText: {
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  listContainer: {
+    marginTop: 16,
+    marginBottom: 24,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  requestCard: {
+    marginBottom: 12,
+  },
+  requestHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  requestInfo: {
+    flex: 1,
+  },
+  requestTitle: {
+    fontWeight: 'bold',
+    fontSize: 18,
+  },
+  requestEmployee: {
+    fontSize: 14,
+    marginTop: 4,
+  },
+  requestMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  requestMetaText: {
+    marginLeft: 8,
+    fontSize: 14,
+  },
+  requestReason: {
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+  },
+  requestReasonText: {
+    fontSize: 14,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+});

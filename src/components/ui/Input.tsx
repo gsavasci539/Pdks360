@@ -9,7 +9,6 @@ interface InputProps extends TextInputProps {
   error?: boolean;
   errorText?: string;
   style?: ViewStyle;
-  className?: string;
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -18,15 +17,14 @@ export const Input: React.FC<InputProps> = ({
   error = false,
   errorText,
   style,
-  className = '',
   ...props
 }) => {
-  const { colors } = useTheme();
+  const { colors, spacing, borderRadius } = useTheme();
 
   return (
-    <View style={style} className={className}>
+    <View style={style}>
       {label && (
-        <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
+        <Text style={[styles.label, { color: colors.text, marginBottom: spacing.sm }]}>{label}</Text>
       )}
       <View
         style={[
@@ -34,6 +32,9 @@ export const Input: React.FC<InputProps> = ({
           {
             borderColor: error ? colors.error : colors.border,
             backgroundColor: colors.background,
+            borderRadius: borderRadius.lg,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.md,
           },
         ]}
       >
@@ -42,21 +43,21 @@ export const Input: React.FC<InputProps> = ({
             name={icon}
             size={20}
             color={error ? colors.error : colors.textSecondary}
-            style={styles.icon}
+            style={{ marginRight: spacing.md }}
           />
         )}
         <TextInput
           style={[
             styles.input,
             { color: colors.text },
-            icon ? { flex: 1 } : { width: '100%' },
+            icon ? { flex: 1 } : {},
           ]}
           placeholderTextColor={colors.textSecondary}
           {...props}
         />
       </View>
       {error && errorText && (
-        <Text style={[styles.errorText, { color: colors.error }]}>{errorText}</Text>
+        <Text style={[styles.errorText, { color: colors.error, marginTop: spacing.sm }]}>{errorText}</Text>
       )}
     </View>
   );
@@ -66,19 +67,12 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    marginBottom: 8,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
     minHeight: 48,
-  },
-  icon: {
-    marginRight: 12,
   },
   input: {
     fontSize: 16,
@@ -86,6 +80,5 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 12,
-    marginTop: 4,
   },
 });

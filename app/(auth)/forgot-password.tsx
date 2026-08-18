@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import { View, Text, ScrollView, KeyboardAvoidingView, Platform, Alert, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Card, Input } from '@/components/ui';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -44,23 +46,23 @@ export default function ForgotPasswordScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      className="flex-1 bg-gray-50"
+      style={styles.container}
     >
       <ScrollView
-        contentContainerClassName="flex-1 justify-center p-6"
+        contentContainerStyle={[{ flex: 1, justifyContent: 'center', padding: spacing.xxl }, { backgroundColor: colors.canvas }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View className="items-center mb-8">
-          <View className="w-24 h-24 bg-primary-500 rounded-full items-center justify-center mb-4">
+        <View style={styles.header}>
+          <View style={[styles.iconContainer, { backgroundColor: colors.primary, borderRadius: borderRadius.round }]}>
             <MaterialIcons name="lock" size={48} color="white" />
           </View>
-          <Text className="text-2xl font-bold text-gray-900">Şifremi Unuttum</Text>
-          <Text className="text-gray-600 mt-2 text-center">
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Şifremi Unuttum</Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
             E-posta adresinizi giriniz, size şifre sıfırlama bağlantısı gönderelim
           </Text>
         </View>
 
-        <Card className="p-6">
+        <Card shadow="md">
           <Input
             label="E-posta"
             placeholder="E-posta adresinizi giriniz"
@@ -78,17 +80,50 @@ export default function ForgotPasswordScreen() {
             title="Şifre Sıfırlama Bağlantısı Gönder"
             onPress={handleSubmit}
             loading={loading}
-            className="mt-6"
+            style={{ marginTop: spacing.xxl }}
           />
         </Card>
 
         <TouchableOpacity
-          className="items-center mt-6"
+          style={styles.backButton}
           onPress={() => router.replace('/(auth)/login')}
+          activeOpacity={0.6}
         >
-          <Text className="text-primary-600 font-semibold">Giriş Ekranına Dön</Text>
+          <Text style={[styles.backButtonText, { color: colors.primary }]}>Giriş Ekranına Dön</Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  iconContainer: {
+    width: 96,
+    height: 96,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  backButton: {
+    alignItems: 'center',
+    marginTop: 24,
+  },
+  backButtonText: {
+    fontWeight: '600',
+  },
+});

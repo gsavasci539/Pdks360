@@ -5,10 +5,9 @@ import { useTheme } from './ThemeProvider';
 
 interface QuickActionProps {
   title: string;
-  icon: keyof typeof MaterialIcons.glyphMap;
+  icon: string;
   color: string;
   onPress: () => void;
-  className?: string;
 }
 
 export const QuickAction: React.FC<QuickActionProps> = ({
@@ -16,22 +15,25 @@ export const QuickAction: React.FC<QuickActionProps> = ({
   icon,
   color,
   onPress,
-  className = '',
 }) => {
-  const { colors } = useTheme();
+  const { colors, spacing, borderRadius } = useTheme();
 
   return (
     <TouchableOpacity
       onPress={onPress}
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
+        { 
+          backgroundColor: colors.surface, 
+          borderColor: colors.border,
+          borderRadius: borderRadius.lg,
+          padding: spacing.lg,
+        },
       ]}
-      className={className}
-      activeOpacity={0.7}
+      activeOpacity={0.6}
     >
-      <View style={[styles.iconContainer, { backgroundColor: `${color}20` }]}>
-        <MaterialIcons name={icon} size={24} color={color} />
+      <View style={[styles.iconContainer, { backgroundColor: `${color}20`, borderRadius: borderRadius.round, marginBottom: spacing.sm }]}>
+        <MaterialIcons name={icon as any} size={24} color={color} />
       </View>
       <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
     </TouchableOpacity>
@@ -40,19 +42,15 @@ export const QuickAction: React.FC<QuickActionProps> = ({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
-    padding: 16,
     borderWidth: 1,
     alignItems: 'center',
-    minHeight: 100,
+    minHeight: 110,
   },
   iconContainer: {
     width: 48,
     height: 48,
-    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
   },
   title: {
     fontSize: 12,

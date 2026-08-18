@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, ScrollView, KeyboardAvoidingView, Platform, Alert, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Card, Input } from '@/components/ui';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [formData, setFormData] = useState({
     firstName: '',
@@ -65,20 +67,20 @@ export default function RegisterScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      className="flex-1 bg-gray-50"
+      style={styles.container}
     >
       <ScrollView
-        contentContainerClassName="flex-1 p-6"
+        contentContainerStyle={[{ flex: 1, padding: spacing.xxl }, { backgroundColor: colors.canvas }]}
         keyboardShouldPersistTaps="handled"
       >
-        <View className="items-center mb-6">
-          <Text className="text-2xl font-bold text-gray-900">Kayıt Ol</Text>
-          <Text className="text-gray-600 mt-2">Yeni hesap oluşturun</Text>
+        <View style={styles.header}>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Kayıt Ol</Text>
+          <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>Yeni hesap oluşturun</Text>
         </View>
 
-        <Card className="p-6">
-          <View className="flex-row gap-3">
-            <View className="flex-1">
+        <Card shadow="lg">
+          <View style={styles.nameRow}>
+            <View style={styles.nameInput}>
               <Input
                 label="Ad"
                 placeholder="Adınız"
@@ -89,7 +91,7 @@ export default function RegisterScreen() {
                 errorText={errors.firstName}
               />
             </View>
-            <View className="flex-1">
+            <View style={styles.nameInput}>
               <Input
                 label="Soyad"
                 placeholder="Soyadınız"
@@ -110,7 +112,7 @@ export default function RegisterScreen() {
             keyboardType="email-address"
             autoCapitalize="none"
             icon="email"
-            className="mt-4"
+            style={styles.input}
             error={!!errors.email}
             errorText={errors.email}
           />
@@ -122,7 +124,7 @@ export default function RegisterScreen() {
             onChangeText={(value) => handleChange('phone', value)}
             keyboardType="phone-pad"
             icon="phone"
-            className="mt-4"
+            style={styles.input}
             error={!!errors.phone}
             errorText={errors.phone}
           />
@@ -133,7 +135,7 @@ export default function RegisterScreen() {
             value={formData.department}
             onChangeText={(value) => handleChange('department', value)}
             icon="business"
-            className="mt-4"
+            style={styles.input}
           />
 
           <Input
@@ -142,7 +144,7 @@ export default function RegisterScreen() {
             value={formData.position}
             onChangeText={(value) => handleChange('position', value)}
             icon="work"
-            className="mt-4"
+            style={styles.input}
           />
 
           <Input
@@ -152,7 +154,7 @@ export default function RegisterScreen() {
             onChangeText={(value) => handleChange('password', value)}
             secureTextEntry
             icon="lock"
-            className="mt-4"
+            style={styles.input}
             error={!!errors.password}
             errorText={errors.password}
           />
@@ -164,7 +166,7 @@ export default function RegisterScreen() {
             onChangeText={(value) => handleChange('confirmPassword', value)}
             secureTextEntry
             icon="lock"
-            className="mt-4"
+            style={styles.input}
             error={!!errors.confirmPassword}
             errorText={errors.confirmPassword}
           />
@@ -173,17 +175,53 @@ export default function RegisterScreen() {
             title="Kayıt Ol"
             onPress={handleRegister}
             loading={loading}
-            className="mt-6"
+            style={{ marginTop: spacing.xxl }}
           />
         </Card>
 
-        <View className="items-center mt-6">
-          <Text className="text-gray-600">Zaten hesabınız var mı?</Text>
-          <TouchableOpacity onPress={() => router.replace('/(auth)/login')}>
-            <Text className="text-primary-600 font-semibold mt-1">Giriş Yap</Text>
+        <View style={styles.footer}>
+          <Text style={[styles.footerText, { color: colors.textSecondary }]}>Zaten hesabınız var mı?</Text>
+          <TouchableOpacity onPress={() => router.replace('/(auth)/login')} activeOpacity={0.6}>
+            <Text style={[styles.footerLink, { color: colors.primary }]}>Giriş Yap</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    marginTop: 8,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  nameInput: {
+    flex: 1,
+  },
+  input: {
+    marginTop: 16,
+  },
+  footer: {
+    alignItems: 'center',
+    marginTop: 24,
+  },
+  footerText: {},
+  footerLink: {
+    fontWeight: '600',
+    marginTop: 4,
+  },
+});

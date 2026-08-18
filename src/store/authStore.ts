@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import * as SecureStore from 'expo-secure-store';
+import { webStorage } from '@/utils/storage';
 import { api, loginAPI } from '@/services/api';
 
 interface User {
@@ -11,6 +11,8 @@ interface User {
   position?: string;
   phone?: string;
   status?: string;
+  attendanceCount?: number;
+  leaveCount?: number;
 }
 
 interface AuthState {
@@ -36,7 +38,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       
       if (response.token) {
         // Store token securely
-        await SecureStore.setItemAsync('authToken', response.token);
+        await webStorage.setItemAsync('authToken', response.token);
         
         // Store user data
         const userData: User = {
@@ -50,7 +52,7 @@ export const useAuth = create<AuthState>((set, get) => ({
           status: response.user?.status || response.user?.Status || 'Aktif',
         };
         
-        await SecureStore.setItemAsync('userData', JSON.stringify(userData));
+        await webStorage.setItemAsync('userData', JSON.stringify(userData));
         
         set({
           user: userData,
@@ -64,7 +66,6 @@ export const useAuth = create<AuthState>((set, get) => ({
         return { success: false, message: response.message || 'Giriş başarısız' };
       }
     } catch (error: any) {
-      console.error('Login error:', error);
       return { 
         success: false, 
         message: error.response?.data?.message || error.message || 'Giriş başarısız' 
@@ -74,8 +75,8 @@ export const useAuth = create<AuthState>((set, get) => ({
 
   logout: async () => {
     try {
-      await SecureStore.deleteItemAsync('authToken');
-      await SecureStore.deleteItemAsync('userData');
+      await webStorage.deleteItemAsync('authToken');
+      await webStorage.deleteItemAsync('userData');
       set({
         user: null,
         token: null,
@@ -83,14 +84,14 @@ export const useAuth = create<AuthState>((set, get) => ({
         isLoading: false,
       });
     } catch (error) {
-      console.error('Logout error:', error);
+      // Silent fail - logout should succeed even if storage fails
     }
   },
 
   checkAuth: async () => {
     try {
-      const token = await SecureStore.getItemAsync('authToken');
-      const userDataStr = await SecureStore.getItemAsync('userData');
+      const token = await webStorage.getItemAsync('authToken');
+      const userDataStr = await webStorage.getItemAsync('userData');
       
       if (token && userDataStr) {
         const userData = JSON.parse(userDataStr);
@@ -109,7 +110,6 @@ export const useAuth = create<AuthState>((set, get) => ({
         });
       }
     } catch (error) {
-      console.error('Check auth error:', error);
       set({
         user: null,
         token: null,
@@ -124,7 +124,7 @@ export const useAuth = create<AuthState>((set, get) => ({
     if (currentUser) {
       const updatedUser = { ...currentUser, ...userData };
       set({ user: updatedUser });
-      SecureStore.setItemAsync('userData', JSON.stringify(updatedUser));
+      webStorage.setItemAsync('userData', JSON.stringify(updatedUser));
     }
   },
 }));

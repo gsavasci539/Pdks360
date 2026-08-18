@@ -3,10 +3,9 @@ module.exports = function(api) {
   return {
     presets: ['babel-preset-expo'],
     plugins: [
-      'nativewind/babel',
-      'react-native-reanimated/plugin',
+      'react-native-worklets/plugin',
       [
-        'module-resolver',
+        'babel-plugin-module-resolver',
         {
           alias: {
             '@': './src',

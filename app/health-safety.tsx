@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input } from '@/components/ui';
 import { api } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function HealthSafetyScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -40,7 +42,7 @@ export default function HealthSafetyScreen() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      api.put(`/api/health-safety/${id}`, data),
+      api.put(`/health-safety/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['health-safety'] });
       setShowForm(false);
@@ -55,7 +57,7 @@ export default function HealthSafetyScreen() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/api/health-safety/${id}`),
+    mutationFn: (id: string) => api.delete(`/health-safety/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['health-safety'] });
       Alert.alert('Başarılı', 'Kayıt silindi');
@@ -126,6 +128,7 @@ export default function HealthSafetyScreen() {
   };
 
   const getTypeIcon = (type: string) => {
+    if (!type) return 'health-and-safety';
     switch (type.toLowerCase()) {
       case 'accident':
         return 'warning';
@@ -141,46 +144,52 @@ export default function HealthSafetyScreen() {
   };
 
   const getSeverityColor = (severity: string) => {
+    if (!severity) return colors.textSecondary;
     switch (severity.toLowerCase()) {
       case 'low':
-        return '#4caf50';
+        return colors.success;
       case 'medium':
-        return '#ff9800';
+        return colors.warning;
       case 'high':
-        return '#f44336';
+        return colors.error;
       case 'critical':
-        return '#9c27b0';
+        return colors.warning;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
   const getStatusColor = (status: string) => {
+    if (!status) return colors.textSecondary;
     switch (status.toLowerCase()) {
       case 'open':
-        return '#f44336';
+        return colors.error;
       case 'in-progress':
-        return '#ff9800';
+        return colors.warning;
       case 'resolved':
-        return '#4caf50';
+        return colors.success;
       case 'closed':
-        return '#607d8b';
+        return colors.textSecondary;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <View className="flex-row justify-between items-start">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-white text-xl font-bold">Sağlık ve Güvenlik</Text>
-            <Text className="text-white/80 mt-1">İş sağlığı ve güvenliği kayıtları</Text>
+            <Text style={styles.headerTitle}>Sağlık ve Güvenlik</Text>
+            <Text style={styles.headerSubtitle}>İş sağlığı ve güvenliği kayıtları</Text>
           </View>
           <TouchableOpacity
             onPress={() => setShowForm(true)}
-            className="bg-white/20 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={24} color="white" />
           </TouchableOpacity>
@@ -188,9 +197,9 @@ export default function HealthSafetyScreen() {
       </View>
 
       {showForm && (
-        <View className="px-4 -mt-4">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {editMode ? 'Kayıt Güncelle' : 'Yeni Kayıt'}
             </Text>
             <Input
@@ -198,125 +207,233 @@ export default function HealthSafetyScreen() {
               value={formData.type}
               onChangeText={(text: string) => setFormData({ ...formData, type: text })}
               icon="category"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Açıklama"
               value={formData.description}
               onChangeText={(text: string) => setFormData({ ...formData, description: text })}
               icon="description"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Önem Derecesi"
               value={formData.severity}
               onChangeText={(text: string) => setFormData({ ...formData, severity: text })}
               icon="priority-high"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Bildiren"
               value={formData.reportedBy}
               onChangeText={(text: string) => setFormData({ ...formData, reportedBy: text })}
               icon="person"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Tarih"
               value={formData.date}
               onChangeText={(text: string) => setFormData({ ...formData, date: text })}
               icon="calendar-today"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
-            <View className="flex-row gap-3">
+            <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
               <Button
                 title="İptal"
                 onPress={handleCancel}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title={editMode ? 'Güncelle' : 'Ekle'}
                 onPress={handleSubmit}
                 loading={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
         </View>
       )}
 
-      <View className="px-4 mt-6 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Kayıtlar ({records?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : records?.length > 0 ? (
           records.map((record: any, index: number) => (
-            <Card key={record.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center flex-1">
-                  <View className="w-10 h-10 bg-red-100 rounded-full items-center justify-center">
+            <Card key={record.ID || index} shadow="sm">
+              <View style={styles.recordHeader}>
+                <View style={styles.recordInfo}>
+                  <View style={[styles.recordIcon, { backgroundColor: `${colors.error}20`, borderRadius: borderRadius.round }]}>
                     <MaterialIcons
                       name={getTypeIcon(record.Type)}
                       size={20}
-                      color="#f44336"
+                      color={colors.error}
                     />
                   </View>
-                  <View className="ml-3 flex-1">
-                    <Text className="font-semibold text-gray-900">{record.Type}</Text>
-                    <Text className="text-sm text-gray-600" numberOfLines={1}>
-                      {record.Description}
+                  <View style={styles.recordDetails}>
+                    <Text style={[styles.recordType, { color: colors.text }]}>{record.Type || record.type || record.record_type || '-'}</Text>
+                    <Text style={[styles.recordDescription, { color: colors.textSecondary }]} numberOfLines={1}>
+                      {record.Description || record.description || record.desc || '-'}
                     </Text>
-                    <View className="flex-row items-center mt-1 gap-2">
+                    <View style={styles.recordBadges}>
                       <View
-                        className="px-2 py-1 rounded-full"
-                        style={{ backgroundColor: `${getSeverityColor(record.Severity)}20` }}
+                        style={[styles.badge, { backgroundColor: `${getSeverityColor(record.Severity || record.severity || record.risk_level)}20`, borderRadius: borderRadius.round }]}
                       >
                         <Text
-                          className="text-xs font-medium"
-                          style={{ color: getSeverityColor(record.Severity) }}
+                          style={[styles.badgeText, { color: getSeverityColor(record.Severity || record.severity || record.risk_level) }]}
                         >
-                          {record.Severity}
+                          {record.Severity || record.severity || record.risk_level || '-'}
                         </Text>
                       </View>
                       <View
-                        className="px-2 py-1 rounded-full"
-                        style={{ backgroundColor: `${getStatusColor(record.Status)}20` }}
+                        style={[styles.badge, { backgroundColor: `${getStatusColor(record.Status || record.status || record.record_status)}20`, borderRadius: borderRadius.round }]}
                       >
                         <Text
-                          className="text-xs font-medium"
-                          style={{ color: getStatusColor(record.Status) }}
+                          style={[styles.badgeText, { color: getStatusColor(record.Status || record.status || record.record_status) }]}
                         >
-                          {record.Status}
+                          {record.Status || record.status || record.record_status || '-'}
                         </Text>
                       </View>
                     </View>
                   </View>
                 </View>
-                <View className="flex-row gap-2">
-                  <TouchableOpacity onPress={() => handleEdit(record)}>
-                    <MaterialIcons name="edit" size={20} color="#2196f3" />
+                <View style={styles.recordActions}>
+                  <TouchableOpacity onPress={() => handleEdit(record)} activeOpacity={0.6}>
+                    <MaterialIcons name="edit" size={20} color={colors.info} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(record)}>
-                    <MaterialIcons name="delete" size={20} color="#f44336" />
+                  <TouchableOpacity onPress={() => handleDelete(record)} activeOpacity={0.6}>
+                    <MaterialIcons name="delete" size={20} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               </View>
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="health-and-safety" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Kayıt bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Yeni kayıt eklemek için + butonuna tıklayın</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="health-and-safety" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Kayıt bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Yeni kayıt eklemek için + butonuna tıklayın</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  addButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 8,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  listContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  recordHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  recordInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  recordIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recordDetails: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  recordType: {
+    fontWeight: '600',
+  },
+  recordDescription: {
+    fontSize: 14,
+  },
+  recordBadges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+    gap: 8,
+  },
+  badge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  recordActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

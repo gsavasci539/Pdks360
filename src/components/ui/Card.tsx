@@ -5,36 +5,29 @@ import { useTheme } from './ThemeProvider';
 interface CardProps {
   children: React.ReactNode;
   style?: ViewStyle;
-  className?: string;
+  shadow?: 'sm' | 'md' | 'lg' | 'xl';
 }
 
-export const Card: React.FC<CardProps> = ({ children, style, className = '' }) => {
-  const { colors, isDark } = useTheme();
+export const Card: React.FC<CardProps> = ({ children, style, shadow = 'md' }) => {
+  const { colors, spacing, borderRadius, shadows } = useTheme();
 
   const cardStyles = [
     styles.card,
     {
       backgroundColor: colors.surface,
       borderColor: colors.border,
+      padding: spacing.lg,
+      borderRadius: borderRadius.xl,
+      ...shadows[shadow],
     },
     style,
   ];
 
-  return <View style={cardStyles} className={className}>{children}</View>;
+  return <View style={cardStyles}>{children}</View>;
 };
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 12,
-    padding: 16,
     borderWidth: 1,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 3.84,
-    elevation: 5,
   },
 });

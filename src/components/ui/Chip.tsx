@@ -6,16 +6,14 @@ interface ChipProps {
   label: string;
   color?: 'success' | 'error' | 'warning' | 'info' | 'primary';
   size?: 'small' | 'medium' | 'large';
-  className?: string;
 }
 
 export const Chip: React.FC<ChipProps> = ({
   label,
   color = 'primary',
   size = 'medium',
-  className = '',
 }) => {
-  const { colors } = useTheme();
+  const { colors, spacing, borderRadius } = useTheme();
 
   const colorMap = {
     success: colors.success,
@@ -29,19 +27,18 @@ export const Chip: React.FC<ChipProps> = ({
   const textColor = colorMap[color];
 
   const sizeStyles = {
-    small: { paddingHorizontal: 8, paddingVertical: 4, fontSize: 12 },
-    medium: { paddingHorizontal: 12, paddingVertical: 6, fontSize: 14 },
-    large: { paddingHorizontal: 16, paddingVertical: 8, fontSize: 16 },
+    small: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, fontSize: 12 },
+    medium: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, fontSize: 14 },
+    large: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, fontSize: 16 },
   };
 
   return (
     <View
       style={[
         styles.chip,
-        { backgroundColor: bgColor },
+        { backgroundColor: bgColor, borderRadius: borderRadius.round },
         sizeStyles[size],
       ]}
-      className={className}
     >
       <Text style={[styles.text, { color: textColor, fontSize: sizeStyles[size].fontSize }]}>
         {label}
@@ -52,7 +49,6 @@ export const Chip: React.FC<ChipProps> = ({
 
 const styles = StyleSheet.create({
   chip: {
-    borderRadius: 16,
     alignSelf: 'flex-start',
   },
   text: {

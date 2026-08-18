@@ -9,6 +9,8 @@ Notifications.setNotificationHandler({
     shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
   }),
 });
 
@@ -17,7 +19,6 @@ class PushNotificationService {
 
   async registerForPushNotificationsAsync() {
     if (!Device.isDevice) {
-      console.log('Must use physical device for Push Notifications');
       return null;
     }
 
@@ -30,27 +31,24 @@ class PushNotificationService {
     }
 
     if (finalStatus !== 'granted') {
-      console.log('Failed to get push token for push notification!');
       return null;
     }
 
     try {
       const projectId = Constants.expoConfig?.extra?.eas?.projectId;
       if (!projectId) {
-        console.log('Project ID not found in app config');
         return null;
       }
 
       const token = await Notifications.getExpoPushTokenAsync({ projectId });
       this.pushToken = token.data;
-      console.log('Push token:', token.data);
       
       // Send token to your backend
       await this.sendTokenToBackend(token.data);
       
       return token.data;
     } catch (error) {
-      console.error('Error getting push token:', error);
+      // Silent fail - token error
       return null;
     }
   }
@@ -59,9 +57,8 @@ class PushNotificationService {
     try {
       // Send the token to your backend API
       // await api.post('/notifications/register', { token });
-      console.log('Token sent to backend:', token);
     } catch (error) {
-      console.error('Error sending token to backend:', error);
+      // Silent fail
     }
   }
 
@@ -85,10 +82,8 @@ class PushNotificationService {
       });
 
       const result = await response.json();
-      console.log('Push notification sent:', result);
       return result;
     } catch (error) {
-      console.error('Error sending push notification:', error);
       throw error;
     }
   }
@@ -107,10 +102,8 @@ class PushNotificationService {
         },
         trigger,
       });
-      console.log('Local notification scheduled:', notificationId);
       return notificationId;
     } catch (error) {
-      console.error('Error scheduling local notification:', error);
       throw error;
     }
   }
@@ -118,18 +111,16 @@ class PushNotificationService {
   async cancelScheduledNotification(notificationId: string) {
     try {
       await Notifications.cancelScheduledNotificationAsync(notificationId);
-      console.log('Notification cancelled:', notificationId);
     } catch (error) {
-      console.error('Error cancelling notification:', error);
+      // Silent fail
     }
   }
 
   async cancelAllScheduledNotifications() {
     try {
       await Notifications.cancelAllScheduledNotificationsAsync();
-      console.log('All notifications cancelled');
     } catch (error) {
-      console.error('Error cancelling all notifications:', error);
+      // Silent fail
     }
   }
 
@@ -138,7 +129,6 @@ class PushNotificationService {
       const badgeCount = await Notifications.getBadgeCountAsync();
       return badgeCount;
     } catch (error) {
-      console.error('Error getting badge count:', error);
       return 0;
     }
   }
@@ -147,16 +137,16 @@ class PushNotificationService {
     try {
       await Notifications.setBadgeCountAsync(count);
     } catch (error) {
-      console.error('Error setting badge count:', error);
+      // Silent fail
     }
   }
 
-  addNotificationReceivedListener(handler: (event: Notifications.NotificationEvent) => void) {
+  addNotificationReceivedListener(handler: (event: any) => void) {
     return Notifications.addNotificationReceivedListener(handler);
   }
 
   addNotificationResponseReceivedListener(
-    handler: (event: Notifications.NotificationResponseEvent) => void
+    handler: (event: any) => void
   ) {
     return Notifications.addNotificationResponseReceivedListener(handler);
   }

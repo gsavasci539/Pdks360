@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input } from '@/components/ui';
 import { api } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function FacilityAccessControlScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -40,7 +42,7 @@ export default function FacilityAccessControlScreen() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      api.put(`/api/facility-access/${id}`, data),
+      api.put(`/facility-access/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['facility-access'] });
       setShowForm(false);
@@ -55,7 +57,7 @@ export default function FacilityAccessControlScreen() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/api/facility-access/${id}`),
+    mutationFn: (id: string) => api.delete(`/facility-access/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['facility-access'] });
       Alert.alert('Başarılı', 'Erişim izni silindi');
@@ -126,44 +128,50 @@ export default function FacilityAccessControlScreen() {
   };
 
   const getAccessLevelColor = (level: string) => {
+    if (!level) return colors.textSecondary;
     switch (level.toLowerCase()) {
       case 'basic':
-        return '#4caf50';
+        return colors.success;
       case 'intermediate':
-        return '#2196f3';
+        return colors.info;
       case 'advanced':
-        return '#9c27b0';
+        return colors.warning;
       case 'admin':
-        return '#f44336';
+        return colors.error;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
   const getStatusColor = (status: string) => {
+    if (!status) return colors.textSecondary;
     switch (status.toLowerCase()) {
       case 'active':
-        return '#4caf50';
+        return colors.success;
       case 'inactive':
-        return '#f44336';
+        return colors.error;
       case 'expired':
-        return '#ff9800';
+        return colors.warning;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <View className="flex-row justify-between items-start">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-white text-xl font-bold">Tesis Erişim Kontrolü</Text>
-            <Text className="text-white/80 mt-1">Erişim izin yönetimi</Text>
+            <Text style={styles.headerTitle}>Tesis Erişim Kontrolü</Text>
+            <Text style={styles.headerSubtitle}>Erişim izin yönetimi</Text>
           </View>
           <TouchableOpacity
             onPress={() => setShowForm(true)}
-            className="bg-white/20 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={24} color="white" />
           </TouchableOpacity>
@@ -171,9 +179,9 @@ export default function FacilityAccessControlScreen() {
       </View>
 
       {showForm && (
-        <View className="px-4 -mt-4">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {editMode ? 'İzin Güncelle' : 'Yeni İzin'}
             </Text>
             <Input
@@ -181,121 +189,229 @@ export default function FacilityAccessControlScreen() {
               value={formData.employeeId}
               onChangeText={(text: string) => setFormData({ ...formData, employeeId: text })}
               icon="person"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Tesis ID"
               value={formData.facilityId}
               onChangeText={(text: string) => setFormData({ ...formData, facilityId: text })}
               icon="business"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Erişim Seviyesi"
               value={formData.accessLevel}
               onChangeText={(text: string) => setFormData({ ...formData, accessLevel: text })}
               icon="security"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Geçerlilik Başlangıç"
               value={formData.validFrom}
               onChangeText={(text: string) => setFormData({ ...formData, validFrom: text })}
               icon="calendar-today"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Geçerlilik Bitiş"
               value={formData.validUntil}
               onChangeText={(text: string) => setFormData({ ...formData, validUntil: text })}
               icon="event"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
-            <View className="flex-row gap-3">
+            <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
               <Button
                 title="İptal"
                 onPress={handleCancel}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title={editMode ? 'Güncelle' : 'Ekle'}
                 onPress={handleSubmit}
                 loading={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
         </View>
       )}
 
-      <View className="px-4 mt-6 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Erişim İzinleri ({accessRecords?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : accessRecords?.length > 0 ? (
           accessRecords.map((access: any, index: number) => (
-            <Card key={access.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center flex-1">
-                  <View className="w-10 h-10 bg-green-100 rounded-full items-center justify-center">
-                    <MaterialIcons name="security" size={20} color="#4caf50" />
+            <Card key={access.ID || index} shadow="sm">
+              <View style={styles.accessHeader}>
+                <View style={styles.accessInfo}>
+                  <View style={[styles.accessIcon, { backgroundColor: `${colors.success}20`, borderRadius: borderRadius.round }]}>
+                    <MaterialIcons name="security" size={20} color={colors.success} />
                   </View>
-                  <View className="ml-3 flex-1">
-                    <Text className="font-semibold text-gray-900">
-                      {access.EmployeeName || access.EmployeeId}
+                  <View style={styles.accessDetails}>
+                    <Text style={[styles.accessName, { color: colors.text }]}>
+                      {access.EmployeeName || access.employee_name || access.EmployeeId || access.employee_id || 'Bilinmeyen Personel'}
                     </Text>
-                    <Text className="text-sm text-gray-600">{access.FacilityName}</Text>
-                    <View className="flex-row items-center mt-1 gap-2">
+                    <Text style={[styles.accessFacility, { color: colors.textSecondary }]}>{access.FacilityName || access.facility_name || access.facility || '-'}</Text>
+                    <View style={styles.badges}>
                       <View
-                        className="px-2 py-1 rounded-full"
-                        style={{ backgroundColor: `${getAccessLevelColor(access.AccessLevel)}20` }}
+                        style={[styles.badge, { backgroundColor: `${getAccessLevelColor(access.AccessLevel || access.access_level || access.level)}20`, borderRadius: borderRadius.round }]}
                       >
                         <Text
-                          className="text-xs font-medium"
-                          style={{ color: getAccessLevelColor(access.AccessLevel) }}
+                          style={[styles.badgeText, { color: getAccessLevelColor(access.AccessLevel || access.access_level || access.level) }]}
                         >
-                          {access.AccessLevel}
+                          {access.AccessLevel || access.access_level || access.level || '-'}
                         </Text>
                       </View>
                       <View
-                        className="px-2 py-1 rounded-full"
-                        style={{ backgroundColor: `${getStatusColor(access.Status)}20` }}
+                        style={[styles.badge, { backgroundColor: `${getStatusColor(access.Status || access.status || access.access_status)}20`, borderRadius: borderRadius.round }]}
                       >
                         <Text
-                          className="text-xs font-medium"
-                          style={{ color: getStatusColor(access.Status) }}
+                          style={[styles.badgeText, { color: getStatusColor(access.Status || access.status || access.access_status) }]}
                         >
-                          {access.Status}
+                          {access.Status || access.status || access.access_status || '-'}
                         </Text>
                       </View>
                     </View>
                   </View>
                 </View>
-                <View className="flex-row gap-2">
-                  <TouchableOpacity onPress={() => handleEdit(access)}>
-                    <MaterialIcons name="edit" size={20} color="#2196f3" />
+                <View style={styles.accessActions}>
+                  <TouchableOpacity onPress={() => handleEdit(access)} activeOpacity={0.6}>
+                    <MaterialIcons name="edit" size={20} color={colors.info} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(access)}>
-                    <MaterialIcons name="delete" size={20} color="#f44336" />
+                  <TouchableOpacity onPress={() => handleDelete(access)} activeOpacity={0.6}>
+                    <MaterialIcons name="delete" size={20} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               </View>
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="security" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">İzin bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Yeni izin eklemek için + butonuna tıklayın</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="security" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>İzin bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Yeni izin eklemek için + butonuna tıklayın</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  addButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 8,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  listContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  accessHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  accessInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  accessIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accessDetails: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  accessName: {
+    fontWeight: '600',
+  },
+  accessFacility: {
+    fontSize: 14,
+  },
+  badges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+    gap: 8,
+  },
+  badge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  accessActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

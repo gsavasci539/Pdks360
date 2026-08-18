@@ -28,7 +28,7 @@ class OfflineSyncService {
         this.syncQueue = JSON.parse(queueData);
       }
     } catch (error) {
-      console.error('Error loading sync queue:', error);
+      // Silent fail - sync queue load error
     }
 
     // Listen to network status
@@ -44,7 +44,7 @@ class OfflineSyncService {
     try {
       await AsyncStorage.setItem('syncQueue', JSON.stringify(this.syncQueue));
     } catch (error) {
-      console.error('Error saving sync queue:', error);
+      // Silent fail - sync queue save error
     }
   }
 
@@ -81,7 +81,6 @@ class OfflineSyncService {
         this.syncQueue.shift(); // Remove successfully synced item
         await this.saveSyncQueue();
       } catch (error) {
-        console.error('Sync failed for item:', item, error);
         item.retryCount++;
 
         if (item.retryCount >= 3) {

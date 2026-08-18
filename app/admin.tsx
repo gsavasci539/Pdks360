@@ -1,11 +1,13 @@
 import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card } from '@/components/ui';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function AdminScreen() {
   const router = useRouter();
+  const { colors, spacing, borderRadius } = useTheme();
 
   const adminSections = [
     {
@@ -13,7 +15,7 @@ export default function AdminScreen() {
       title: 'Kullanıcı Yönetimi',
       description: 'Sistem kullanıcılarını yönetin',
       icon: 'people',
-      color: '#2196f3',
+      color: 'info',
       route: '/admin/users',
     },
     {
@@ -21,7 +23,7 @@ export default function AdminScreen() {
       title: 'Rol Yönetimi',
       description: 'Kullanıcı rollerini ve yetkileri yönetin',
       icon: 'admin-panel-settings',
-      color: '#9c27b0',
+      color: 'primary',
       route: '/admin/roles',
     },
     {
@@ -29,7 +31,7 @@ export default function AdminScreen() {
       title: 'Şirket Yönetimi',
       description: 'Şirket bilgilerini yönetin',
       icon: 'business',
-      color: '#4caf50',
+      color: 'success',
       route: '/admin/companies',
     },
     {
@@ -37,7 +39,7 @@ export default function AdminScreen() {
       title: 'Departman Yönetimi',
       description: 'Departmanları yönetin',
       icon: 'account-tree',
-      color: '#ff9800',
+      color: 'warning',
       route: '/admin/departments',
     },
     {
@@ -45,7 +47,7 @@ export default function AdminScreen() {
       title: 'Şube Yönetimi',
       description: 'Şubeleri yönetin',
       icon: 'location-city',
-      color: '#f44336',
+      color: 'error',
       route: '/admin/branches',
     },
     {
@@ -53,7 +55,7 @@ export default function AdminScreen() {
       title: 'Sistem Ayarları',
       description: 'Genel sistem ayarlarını yönetin',
       icon: 'settings',
-      color: '#607d8b',
+      color: 'textSecondary',
       route: '/admin/settings',
     },
     {
@@ -61,7 +63,7 @@ export default function AdminScreen() {
       title: 'Sistem Logları',
       description: 'Sistem loglarını görüntüleyin',
       icon: 'description',
-      color: '#795548',
+      color: 'textSecondary',
       route: '/admin/logs',
     },
     {
@@ -69,64 +71,67 @@ export default function AdminScreen() {
       title: 'Denetim Logları',
       description: 'Kullanıcı işlemlerini izleyin',
       icon: 'verified-user',
-      color: '#3f51b5',
+      color: 'primary',
       route: '/admin/audit',
     },
   ];
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
       {/* Header */}
-      <View className="bg-primary-500 p-6 pb-8">
-        <Text className="text-white text-xl font-bold">Yönetici Paneli</Text>
-        <Text className="text-white/80 mt-1">Sistem yönetimi ve ayarları</Text>
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <Text style={styles.headerTitle}>Yönetici Paneli</Text>
+        <Text style={styles.headerSubtitle}>Sistem yönetimi ve ayarları</Text>
       </View>
 
       {/* Quick Stats */}
-      <View className="px-4 -mt-4">
-        <Card className="p-4">
-          <View className="flex-row justify-between">
-            <View className="flex-1 items-center">
-              <Text className="text-2xl font-bold text-primary-600">24</Text>
-              <Text className="text-sm text-gray-600 mt-1">Aktif Kullanıcı</Text>
+      <View style={[styles.statsContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="lg">
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <Text style={[styles.statValue, { color: colors.info }]}>24</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Aktif Kullanıcı</Text>
             </View>
-            <View className="w-px bg-gray-200" />
-            <View className="flex-1 items-center">
-              <Text className="text-2xl font-bold text-green-600">156</Text>
-              <Text className="text-sm text-gray-600 mt-1">Toplam Personel</Text>
+            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.statItem}>
+              <Text style={[styles.statValue, { color: colors.success }]}>156</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Toplam Personel</Text>
             </View>
-            <View className="w-px bg-gray-200" />
-            <View className="flex-1 items-center">
-              <Text className="text-2xl font-bold text-orange-600">8</Text>
-              <Text className="text-sm text-gray-600 mt-1">Departman</Text>
+            <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.statItem}>
+              <Text style={[styles.statValue, { color: colors.warning }]}>8</Text>
+              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Departman</Text>
             </View>
           </View>
         </Card>
       </View>
 
       {/* Admin Sections */}
-      <View className="px-4 mt-6 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">Yönetim Araçları</Text>
+      <View style={[styles.sectionsContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.sectionsTitle, { color: colors.text }]}>Yönetim Araçları</Text>
         
         {adminSections.map((section) => (
           <TouchableOpacity
             key={section.id}
             onPress={() => router.push(section.route)}
-            className="mb-3"
+            activeOpacity={0.6}
+            style={styles.sectionButton}
           >
-            <Card className="p-4">
-              <View className="flex-row items-center">
+            <Card shadow="sm">
+              <View style={styles.sectionContent}>
                 <View
-                  className="w-12 h-12 rounded-full items-center justify-center"
-                  style={{ backgroundColor: `${section.color}20` }}
+                  style={[styles.sectionIcon, { backgroundColor: `${colors[section.color as keyof typeof colors]}20`, borderRadius: borderRadius.round }]}
                 >
-                  <MaterialIcons name={section.icon as any} size={24} color={section.color} />
+                  <MaterialIcons name={section.icon as any} size={24} color={colors[section.color as keyof typeof colors] || colors.textSecondary} />
                 </View>
-                <View className="ml-4 flex-1">
-                  <Text className="font-bold text-gray-900">{section.title}</Text>
-                  <Text className="text-gray-600 text-sm mt-1">{section.description}</Text>
+                <View style={styles.sectionDetails}>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]}>{section.title}</Text>
+                  <Text style={[styles.sectionDescription, { color: colors.textSecondary }]}>{section.description}</Text>
                 </View>
-                <MaterialIcons name="chevron-right" size={24} color="#9ca3af" />
+                <MaterialIcons name="chevron-right" size={24} color={colors.border} />
               </View>
             </Card>
           </TouchableOpacity>
@@ -134,23 +139,117 @@ export default function AdminScreen() {
       </View>
 
       {/* System Info */}
-      <View className="px-4 mb-6">
-        <Card className="p-4">
-          <Text className="font-bold text-gray-900 mb-3">Sistem Bilgileri</Text>
-          <View className="flex-row justify-between py-2 border-b border-gray-100">
-            <Text className="text-gray-600">Sürüm</Text>
-            <Text className="font-semibold text-gray-900">1.0.0</Text>
+      <View style={[styles.systemInfoContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="sm">
+          <Text style={[styles.systemInfoTitle, { color: colors.text }]}>Sistem Bilgileri</Text>
+          <View style={styles.infoRow}>
+            <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Sürüm</Text>
+            <Text style={[styles.infoValue, { color: colors.text }]}>1.0.0</Text>
           </View>
-          <View className="flex-row justify-between py-2 border-b border-gray-100">
-            <Text className="text-gray-600">Son Güncelleme</Text>
-            <Text className="font-semibold text-gray-900">11 Temmuz 2026</Text>
+          <View style={[styles.infoRow, styles.infoRowBorder]}>
+            <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Son Güncelleme</Text>
+            <Text style={[styles.infoValue, { color: colors.text }]}>11 Temmuz 2026</Text>
           </View>
-          <View className="flex-row justify-between py-2">
-            <Text className="text-gray-600">Database</Text>
-            <Text className="font-semibold text-gray-900">PostgreSQL</Text>
+          <View style={styles.infoRow}>
+            <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>Database</Text>
+            <Text style={[styles.infoValue, { color: colors.text }]}>PostgreSQL</Text>
           </View>
         </Card>
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  statsContainer: {
+    marginTop: -16,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+  },
+  statLabel: {
+    fontSize: 14,
+    marginTop: 4,
+  },
+  statDivider: {
+    width: 1,
+  },
+  sectionsContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  sectionsTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  sectionButton: {
+    marginBottom: 12,
+  },
+  sectionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  sectionIcon: {
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionDetails: {
+    marginLeft: 16,
+    flex: 1,
+  },
+  sectionTitle: {
+    fontWeight: 'bold',
+  },
+  sectionDescription: {
+    fontSize: 14,
+    marginTop: 4,
+  },
+  systemInfoContainer: {
+    marginBottom: 24,
+  },
+  systemInfoTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+  },
+  infoRowBorder: {
+    borderBottomWidth: 1,
+  },
+  infoLabel: {},
+  infoValue: {
+    fontWeight: '600',
+  },
+});

@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card } from '@/components/ui';
 import { api } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function AuditLogsScreen() {
   const [filter, setFilter] = useState('all');
+  const { colors, spacing, borderRadius } = useTheme();
 
   const { data: logs, isLoading } = useQuery({
     queryKey: ['audit-logs', filter],
@@ -14,6 +16,7 @@ export default function AuditLogsScreen() {
   });
 
   const getLogIcon = (action: string) => {
+    if (!action) return 'info';
     switch (action.toLowerCase()) {
       case 'create':
         return 'add-circle';
@@ -31,19 +34,20 @@ export default function AuditLogsScreen() {
   };
 
   const getLogColor = (action: string) => {
+    if (!action) return colors.textSecondary;
     switch (action.toLowerCase()) {
       case 'create':
-        return '#4caf50';
+        return colors.success;
       case 'update':
-        return '#2196f3';
+        return colors.info;
       case 'delete':
-        return '#f44336';
+        return colors.error;
       case 'login':
-        return '#9c27b0';
+        return colors.primary;
       case 'logout':
-        return '#ff9800';
+        return colors.warning;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
@@ -53,28 +57,39 @@ export default function AuditLogsScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
         <View>
-          <Text className="text-white text-xl font-bold">Denetim Kayıtları</Text>
-          <Text className="text-white/80 mt-1">Sistem aktivite logları</Text>
+          <Text style={styles.headerTitle}>Denetim Kayıtları</Text>
+          <Text style={styles.headerSubtitle}>Sistem aktivite logları</Text>
         </View>
       </View>
 
-      <View className="px-4 mt-6 mb-6">
-        <View className="flex-row gap-2 mb-4">
+      <View style={[styles.contentContainer, { paddingHorizontal: spacing.lg }]}>
+        <View style={styles.filterRow}>
           {['all', 'create', 'update', 'delete'].map((item) => (
             <TouchableOpacity
               key={item}
               onPress={() => setFilter(item)}
-              className={`px-4 py-2 rounded-full ${
-                filter === item ? 'bg-primary-500' : 'bg-gray-200'
-              }`}
+              activeOpacity={0.6}
+              style={[
+                styles.filterButton,
+                filter === item 
+                  ? { backgroundColor: colors.primary } 
+                  : { backgroundColor: colors.border },
+                { borderRadius: borderRadius.round, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }
+              ]}
             >
               <Text
-                className={`text-sm font-medium ${
-                  filter === item ? 'text-white' : 'text-gray-700'
-                }`}
+                style={[
+                  styles.filterButtonText,
+                  filter === item 
+                    ? { color: '#fff' } 
+                    : { color: colors.text }
+                ]}
               >
                 {item === 'all' ? 'Tümü' : item.charAt(0).toUpperCase() + item.slice(1)}
               </Text>
@@ -82,50 +97,49 @@ export default function AuditLogsScreen() {
           ))}
         </View>
 
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Kayıtlar ({logs?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : logs?.length > 0 ? (
           logs.map((log: any, index: number) => (
-            <Card key={log.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-start">
+            <Card key={log.ID || log.id || index} shadow="sm">
+              <View style={styles.logRow}>
                 <View
-                  className="w-10 h-10 rounded-full items-center justify-center"
-                  style={{ backgroundColor: `${getLogColor(log.Action)}20` }}
+                  style={[styles.logIcon, { backgroundColor: `${getLogColor(log.Action || log.action || log.action_type)}20`, borderRadius: borderRadius.round }]}
                 >
                   <MaterialIcons
-                    name={getLogIcon(log.Action)}
+                    name={getLogIcon(log.Action || log.action || log.action_type)}
                     size={20}
-                    color={getLogColor(log.Action)}
+                    color={getLogColor(log.Action || log.action || log.action_type)}
                   />
                 </View>
-                <View className="ml-3 flex-1">
-                  <View className="flex-row justify-between items-start">
-                    <Text className="font-semibold text-gray-900 flex-1">
-                      {log.Action}
+                <View style={styles.logContent}>
+                  <View style={styles.logHeader}>
+                    <Text style={[styles.logAction, { color: colors.text }]}>
+                      {log.Action || log.action || log.action_type || '-'}
                     </Text>
-                    <Text className="text-xs text-gray-500 ml-2">
-                      {formatTimestamp(log.Timestamp)}
+                    <Text style={[styles.logTimestamp, { color: colors.textSecondary }]}>
+                      {formatTimestamp(log.Timestamp || log.timestamp || log.created_at || '-')}
                     </Text>
                   </View>
-                  <Text className="text-sm text-gray-600 mt-1">
-                    {log.Entity}
+                  <Text style={[styles.logEntity, { color: colors.textSecondary }]}>
+                    {log.Entity || log.entity || log.entity_type || '-'}
                   </Text>
-                  {log.Description && (
-                    <Text className="text-sm text-gray-500 mt-1">
-                      {log.Description}
+                  {(log.Description || log.description) && (
+                    <Text style={[styles.logDescription, { color: colors.textSecondary }]}>
+                      {log.Description || log.description || '-'}
                     </Text>
                   )}
-                  {log.UserName && (
-                    <View className="flex-row items-center mt-2">
-                      <MaterialIcons name="person" size={14} color="#9e9e9e" />
-                      <Text className="text-xs text-gray-500 ml-1">
-                        {log.UserName}
+                  {(log.UserName || log.user_name || log.user) && (
+                    <View style={styles.logUser}>
+                      <MaterialIcons name="person" size={14} color={colors.border} />
+                      <Text style={[styles.logUserName, { color: colors.textSecondary }]}>
+                        {log.UserName || log.user_name || log.user || '-'}
                       </Text>
                     </View>
                   )}
@@ -134,13 +148,112 @@ export default function AuditLogsScreen() {
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="history" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Kayıt bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Denetim kayıtları burada görüntülenecek</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="history" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Kayıt bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Denetim kayıtları burada görüntülenecek</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  contentContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  filterButton: {},
+  filterButtonText: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  logRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  logIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logContent: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  logHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  logAction: {
+    fontWeight: '600',
+    flex: 1,
+  },
+  logTimestamp: {
+    fontSize: 12,
+    marginLeft: 8,
+  },
+  logEntity: {
+    fontSize: 14,
+    marginTop: 4,
+  },
+  logDescription: {
+    fontSize: 14,
+    marginTop: 4,
+  },
+  logUser: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+  },
+  logUserName: {
+    fontSize: 12,
+    marginLeft: 4,
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

@@ -27,7 +27,6 @@ export const useBiometricAuth = () => {
         }
       }
     } catch (error) {
-      console.error('Biometric check error:', error);
       setIsBiometricAvailable(false);
     }
   };
@@ -41,9 +40,8 @@ export const useBiometricAuth = () => {
         disableDeviceFallback: false,
       });
 
-      return { success: result.success, error: result.error };
+      return { success: result.success, error: result.success ? undefined : 'Authentication failed' };
     } catch (error) {
-      console.error('Biometric authentication error:', error);
       return { success: false, error: 'Authentication failed' };
     }
   };

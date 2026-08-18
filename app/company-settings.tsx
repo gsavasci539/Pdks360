@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input } from '@/components/ui';
-import axios from 'axios';
+import { systemSettingsAPI } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function CompanySettingsScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [settings, setSettings] = useState({
     companyName: '',
@@ -24,7 +26,7 @@ export default function CompanySettingsScreen() {
 
   const { data: currentSettings, isLoading } = useQuery({
     queryKey: ['company-settings'],
-    queryFn: () => axios.get('http://89.252.184.134:5001/company-settings').then(res => res.data),
+    queryFn: systemSettingsAPI.getSettings,
   });
 
   React.useEffect(() => {
@@ -46,7 +48,7 @@ export default function CompanySettingsScreen() {
   }, [currentSettings]);
 
   const saveMutation = useMutation({
-    mutationFn: (data: any) => axios.post('http://89.252.184.134:5001/company-settings', data),
+    mutationFn: systemSettingsAPI.updateSettings,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['company-settings'] });
       Alert.alert('Başarılı', 'Şirket ayarları kaydedildi');
@@ -61,35 +63,38 @@ export default function CompanySettingsScreen() {
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <Text className="text-white text-xl font-bold">Şirket Ayarları</Text>
-        <Text className="text-white/80 mt-1">Genel şirket yapılandırması</Text>
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <Text style={styles.headerTitle}>Şirket Ayarları</Text>
+        <Text style={styles.headerSubtitle}>Genel şirket yapılandırması</Text>
       </View>
 
-      <View className="px-4 -mt-4">
-        <Card className="p-4">
-          <Text className="font-bold text-gray-900 mb-3">Genel Ayarlar</Text>
-          
+      <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="lg">
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Genel Ayarlar</Text>
+
           <Input
             label="Şirket Adı"
             value={settings.companyName}
             onChangeText={(text) => setSettings({ ...settings, companyName: text })}
             icon="business"
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
 
-          <View className="flex-row gap-3 mb-3">
-            <View className="flex-1">
-              <Text className="text-sm text-gray-600 mb-1">Çalışma Başlangıcı</Text>
-              <TouchableOpacity className="bg-gray-100 p-3 rounded-lg">
-                <Text className="text-gray-900">{settings.workStart}</Text>
+          <View style={[styles.timeRow, { marginBottom: spacing.md }]}>
+            <View style={styles.timeColumn}>
+              <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>Çalışma Başlangıcı</Text>
+              <TouchableOpacity style={[styles.timeButton, { backgroundColor: colors.border, borderRadius: borderRadius.lg, padding: spacing.md }]} activeOpacity={0.6}>
+                <Text style={[styles.timeText, { color: colors.text }]}>{settings.workStart}</Text>
               </TouchableOpacity>
             </View>
-            <View className="flex-1">
-              <Text className="text-sm text-gray-600 mb-1">Çalışma Bitişi</Text>
-              <TouchableOpacity className="bg-gray-100 p-3 rounded-lg">
-                <Text className="text-gray-900">{settings.workEnd}</Text>
+            <View style={styles.timeColumn}>
+              <Text style={[styles.timeLabel, { color: colors.textSecondary }]}>Çalışma Bitişi</Text>
+              <TouchableOpacity style={[styles.timeButton, { backgroundColor: colors.border, borderRadius: borderRadius.lg, padding: spacing.md }]} activeOpacity={0.6}>
+                <Text style={[styles.timeText, { color: colors.text }]}>{settings.workEnd}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -100,7 +105,7 @@ export default function CompanySettingsScreen() {
             onChangeText={(text) => setSettings({ ...settings, leaveLimit: text })}
             icon="event-note"
             keyboardType="numeric"
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
 
           <Input
@@ -108,7 +113,7 @@ export default function CompanySettingsScreen() {
             value={settings.currency}
             onChangeText={(text) => setSettings({ ...settings, currency: text })}
             icon="payments"
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
 
           <Input
@@ -117,21 +122,21 @@ export default function CompanySettingsScreen() {
             onChangeText={(text) => setSettings({ ...settings, overtimeRate: text })}
             icon="trending-up"
             keyboardType="numeric"
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
         </Card>
       </View>
 
-      <View className="px-4 mt-6">
-        <Card className="p-4">
-          <Text className="font-bold text-gray-900 mb-3">SMTP (E-posta) Ayarları</Text>
-          
+      <View style={[styles.smtpContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="lg">
+          <Text style={[styles.cardTitle, { color: colors.text }]}>SMTP (E-posta) Ayarları</Text>
+
           <Input
             label="SMTP Sunucu"
             value={settings.smtpServer}
             onChangeText={(text) => setSettings({ ...settings, smtpServer: text })}
             icon="email"
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
 
           <Input
@@ -140,7 +145,7 @@ export default function CompanySettingsScreen() {
             onChangeText={(text) => setSettings({ ...settings, smtpPort: text })}
             icon="settings-ethernet"
             keyboardType="numeric"
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
 
           <Input
@@ -148,7 +153,7 @@ export default function CompanySettingsScreen() {
             value={settings.smtpUsername}
             onChangeText={(text) => setSettings({ ...settings, smtpUsername: text })}
             icon="person"
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
 
           <Input
@@ -157,24 +162,25 @@ export default function CompanySettingsScreen() {
             onChangeText={(text) => setSettings({ ...settings, smtpPassword: text })}
             icon="lock"
             secureTextEntry
-            className="mb-3"
+            style={{ marginBottom: spacing.md }}
           />
 
           <TouchableOpacity
             onPress={() => setSettings({ ...settings, smtpUseTLS: !settings.smtpUseTLS })}
-            className="flex-row items-center mb-3"
+            style={styles.checkboxRow}
+            activeOpacity={0.6}
           >
             <MaterialIcons
               name={settings.smtpUseTLS ? 'check-box' : 'check-box-outline-blank'}
               size={24}
-              color={settings.smtpUseTLS ? '#2196f3' : '#6b7280'}
+              color={settings.smtpUseTLS ? colors.primary : colors.textSecondary}
             />
-            <Text className="ml-2 text-gray-700">TLS Kullan</Text>
+            <Text style={[styles.checkboxText, { color: colors.text }]}>{settings.smtpUseTLS ? 'TLS Kullan' : 'TLS Kullan'}</Text>
           </TouchableOpacity>
         </Card>
       </View>
 
-      <View className="px-4 mt-6 mb-6">
+      <View style={[styles.saveContainer, { paddingHorizontal: spacing.lg }]}>
         <Button
           title="Ayarları Kaydet"
           onPress={handleSave}
@@ -185,3 +191,57 @@ export default function CompanySettingsScreen() {
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  timeRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  timeColumn: {
+    flex: 1,
+  },
+  timeLabel: {
+    fontSize: 14,
+    marginBottom: 4,
+  },
+  timeButton: {},
+  timeText: {},
+  smtpContainer: {
+    marginTop: 24,
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  checkboxText: {
+    marginLeft: 8,
+  },
+  saveContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+});

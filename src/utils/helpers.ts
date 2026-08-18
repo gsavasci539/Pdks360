@@ -1,12 +1,11 @@
 import { format } from 'date-fns';
 import { tr } from 'date-fns/locale';
 
-export const formatDate = (date: string | Date, formatStr: string = 'DD MMM YYYY') => {
+export const formatDate = (date: string | Date, formatStr: string = 'dd MMM yyyy') => {
   try {
     const dateObj = typeof date === 'string' ? new Date(date) : date;
     return format(dateObj, formatStr, { locale: tr });
   } catch (error) {
-    console.error('Date format error:', error);
     return String(date);
   }
 };

@@ -1,12 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { CameraView, Camera } from 'expo-camera';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button } from '@/components/ui';
-import axios from 'axios';
+import { attendanceEntryAPI } from '@/services/api';
 import * as Location from 'expo-location';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function EntryExitScreen() {
+  const { colors, spacing, borderRadius } = useTheme();
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [scanned, setScanned] = useState(false);
   const [facing, setFacing] = useState<'back' | 'front'>('back');
@@ -32,7 +34,7 @@ export default function EntryExitScreen() {
         });
       }
     } catch (error) {
-      console.error('Location error:', error);
+      // Silent fail - location error
     }
   };
 
@@ -48,19 +50,31 @@ export default function EntryExitScreen() {
         if (parsed.employeeId) employeeId = parsed.employeeId;
       } catch (e) {}
 
-      const attRes = await axios.get('http://89.252.184.134:5001/attendance');
-      const allAttendance = attRes.data.attendance || attRes.data || [];
+      const attRes = await attendanceEntryAPI.getAttendance();
+      const allAttendance = attRes.attendance || attRes || [];
       const records = allAttendance.filter((r: any) => String(r.EmployeeID) === String(employeeId));
-      records.sort((a: any, b: any) => new Date(b.EntryTime || b.ExitTime) - new Date(a.EntryTime || a.ExitTime));
+      records.sort((a: any, b: any) => {
+        const dateA = new Date(a.EntryTime || a.ExitTime).getTime();
+        const dateB = new Date(b.EntryTime || b.ExitTime).getTime();
+        return dateB - dateA;
+      });
       const last = records[0];
       let endpoint = 'entry';
       if (last && last.EntryTime && !last.ExitTime) endpoint = 'exit';
 
-      const postRes = await axios.post(`http://89.252.184.134:5001/attendance/${endpoint}`, { 
-        employeeId,
-        latitude: location?.latitude,
-        longitude: location?.longitude,
-      });
+      if (endpoint === 'entry') {
+        await attendanceEntryAPI.entry({
+          employeeId,
+          latitude: location?.latitude,
+          longitude: location?.longitude,
+        });
+      } else {
+        await attendanceEntryAPI.exit({
+          employeeId,
+          latitude: location?.latitude,
+          longitude: location?.longitude,
+        });
+      }
       
       setResult(endpoint === 'entry' ? 'Giriş kaydedildi!' : 'Çıkış kaydedildi!');
       setError('');
@@ -77,82 +91,160 @@ export default function EntryExitScreen() {
 
   if (hasPermission === null) {
     return (
-      <View className="flex-1 bg-gray-50 justify-center items-center">
-        <Text>Kamera izni isteniyor...</Text>
+      <View style={[styles.permissionContainer, { backgroundColor: colors.canvas }]}>
+        <Text style={{ color: colors.text }}>Kamera izni isteniyor...</Text>
       </View>
     );
   }
 
   if (hasPermission === false) {
     return (
-      <View className="flex-1 bg-gray-50 justify-center items-center">
-        <Text className="text-gray-600 mb-4">Kamera izni gerekli</Text>
+      <View style={[styles.permissionContainer, { backgroundColor: colors.canvas }]}>
+        <Text style={[styles.permissionText, { color: colors.textSecondary }]}>Kamera izni gerekli</Text>
         <Button title="İzin İste" onPress={requestCameraPermission} />
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <Text className="text-white text-xl font-bold">QR ile Giriş/Çıkış</Text>
-        <Text className="text-white/80 mt-1">QR kodu tarayarak giriş/çıkış yapın</Text>
+    <View style={[styles.container, { backgroundColor: colors.canvas }]}>
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <Text style={styles.headerTitle}>QR ile Giriş/Çıkış</Text>
+        <Text style={styles.headerSubtitle}>QR kodu tarayarak giriş/çıkış yapın</Text>
       </View>
 
-      <View className="px-4 -mt-4">
-        <Card className="p-4">
-          <View className="relative">
+      <View style={[styles.cameraContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="lg">
+          <View style={styles.cameraWrapper}>
             <CameraView
-              style={{ height: 300, borderRadius: 12 }}
+              style={styles.camera}
               facing={facing}
               onBarcodeScanned={scanned ? undefined : handleBarCodeScanned}
               barcodeScannerSettings={{
                 barcodeTypes: ['qr'],
               }}
             />
-            <View className="absolute inset-0 flex items-center justify-center">
-              <View className="w-48 h-48 border-2 border-white rounded-lg" />
+            <View style={styles.cameraOverlay}>
+              <View style={[styles.scanFrame, { borderColor: 'white', borderRadius: borderRadius.lg }]} />
             </View>
           </View>
 
-          <View className="flex-row justify-center mt-4 gap-4">
+          <View style={styles.cameraControls}>
             <TouchableOpacity
               onPress={() => setFacing(facing === 'back' ? 'front' : 'back')}
-              className="bg-gray-200 p-3 rounded-full"
+              style={[styles.controlButton, { backgroundColor: colors.border, borderRadius: borderRadius.round, padding: spacing.md }]}
+              activeOpacity={0.6}
             >
-              <MaterialIcons name="flip-camera-ios" size={24} color="#6b7280" />
+              <MaterialIcons name="flip-camera-ios" size={24} color={colors.textSecondary} />
             </TouchableOpacity>
 
             {scanned && (
               <TouchableOpacity
                 onPress={() => setScanned(false)}
-                className="bg-gray-200 p-3 rounded-full"
+                style={[styles.controlButton, { backgroundColor: colors.border, borderRadius: borderRadius.round, padding: spacing.md }]}
+                activeOpacity={0.6}
               >
-                <MaterialIcons name="qr-code-scanner" size={24} color="#6b7280" />
+                <MaterialIcons name="qr-code-scanner" size={24} color={colors.textSecondary} />
               </TouchableOpacity>
             )}
           </View>
 
           {result && (
-            <View className="mt-4 bg-green-50 p-3 rounded-lg">
-              <Text className="text-green-600 text-center font-semibold">{result}</Text>
+            <View style={[styles.resultContainer, { backgroundColor: `${colors.success}20`, borderRadius: borderRadius.lg, padding: spacing.md, marginTop: spacing.md }]}>
+              <Text style={[styles.resultText, { color: colors.success }]}>{result}</Text>
             </View>
           )}
 
           {error && (
-            <View className="mt-4 bg-red-50 p-3 rounded-lg">
-              <Text className="text-red-600 text-center font-semibold">{error}</Text>
+            <View style={[styles.errorContainer, { backgroundColor: `${colors.error}20`, borderRadius: borderRadius.lg, padding: spacing.md, marginTop: spacing.md }]}>
+              <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
             </View>
           )}
         </Card>
       </View>
 
-      <View className="px-4 mt-6 mb-6">
-        <Card className="p-4 items-center">
-          <Text className="text-gray-600 mb-2">QR kodu kameraya yaklaştırın</Text>
-          <MaterialIcons name="qr-code-scanner" size={48} color="#d1d5db" />
+      <View style={[styles.infoContainer, { paddingHorizontal: spacing.lg }]}>
+        <Card shadow="sm">
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>QR kodu kameraya yaklaştırın</Text>
+          <MaterialIcons name="qr-code-scanner" size={48} color={colors.border} />
         </Card>
       </View>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  permissionContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  permissionText: {
+    marginBottom: 16,
+  },
+  cameraContainer: {
+    marginTop: -16,
+  },
+  cameraWrapper: {
+    position: 'relative',
+  },
+  camera: {
+    height: 300,
+  },
+  cameraOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scanFrame: {
+    width: 192,
+    height: 192,
+    borderWidth: 2,
+    backgroundColor: 'transparent',
+  },
+  cameraControls: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 16,
+    gap: 16,
+  },
+  controlButton: {},
+  resultContainer: {},
+  resultText: {
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  errorContainer: {},
+  errorText: {
+    textAlign: 'center',
+    fontWeight: '600',
+  },
+  infoContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  infoText: {
+    marginBottom: 8,
+  },
+});

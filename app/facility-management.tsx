@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Card, Button, Input } from '@/components/ui';
 import { api } from '@/services/api';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function FacilityManagementScreen() {
   const queryClient = useQueryClient();
+  const { colors, spacing, borderRadius } = useTheme();
   
   const [showForm, setShowForm] = useState(false);
   const [editMode, setEditMode] = useState(false);
@@ -40,7 +42,7 @@ export default function FacilityManagementScreen() {
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: any }) => 
-      api.put(`/api/facilities/${id}`, data),
+      api.put(`/facilities/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['facilities'] });
       setShowForm(false);
@@ -55,7 +57,7 @@ export default function FacilityManagementScreen() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (id: string) => api.delete(`/api/facilities/${id}`),
+    mutationFn: (id: string) => api.delete(`/facilities/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['facilities'] });
       Alert.alert('Başarılı', 'Tesis silindi');
@@ -126,6 +128,7 @@ export default function FacilityManagementScreen() {
   };
 
   const getFacilityIcon = (type: string) => {
+    if (!type) return 'domain';
     switch (type.toLowerCase()) {
       case 'office':
         return 'business';
@@ -143,29 +146,34 @@ export default function FacilityManagementScreen() {
   };
 
   const getStatusColor = (status: string) => {
+    if (!status) return colors.textSecondary;
     switch (status.toLowerCase()) {
       case 'active':
-        return '#4caf50';
+        return colors.success;
       case 'inactive':
-        return '#f44336';
+        return colors.error;
       case 'maintenance':
-        return '#ff9800';
+        return colors.warning;
       default:
-        return '#607d8b';
+        return colors.textSecondary;
     }
   };
 
   return (
-    <ScrollView className="flex-1 bg-gray-50">
-      <View className="bg-primary-500 p-6 pb-8">
-        <View className="flex-row justify-between items-start">
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.canvas }]}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+    >
+      <View style={[styles.header, { backgroundColor: colors.primary }]}>
+        <View style={styles.headerContent}>
           <View>
-            <Text className="text-white text-xl font-bold">Tesis Yönetimi</Text>
-            <Text className="text-white/80 mt-1">Tesis ve bina yönetimi</Text>
+            <Text style={styles.headerTitle}>Tesis Yönetimi</Text>
+            <Text style={styles.headerSubtitle}>Tesis ve bina yönetimi</Text>
           </View>
           <TouchableOpacity
             onPress={() => setShowForm(true)}
-            className="bg-white/20 p-2 rounded-lg"
+            activeOpacity={0.6}
+            style={[styles.addButton, { borderRadius: borderRadius.lg }]}
           >
             <MaterialIcons name="add" size={24} color="white" />
           </TouchableOpacity>
@@ -173,9 +181,9 @@ export default function FacilityManagementScreen() {
       </View>
 
       {showForm && (
-        <View className="px-4 -mt-4">
-          <Card className="p-4">
-            <Text className="font-bold text-gray-900 mb-3">
+        <View style={[styles.formContainer, { paddingHorizontal: spacing.lg }]}>
+          <Card shadow="lg">
+            <Text style={[styles.cardTitle, { color: colors.text }]}>
               {editMode ? 'Tesis Güncelle' : 'Yeni Tesis'}
             </Text>
             <Input
@@ -183,122 +191,236 @@ export default function FacilityManagementScreen() {
               value={formData.name}
               onChangeText={(text: string) => setFormData({ ...formData, name: text })}
               icon="domain"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Tesis Tipi"
               value={formData.type}
               onChangeText={(text: string) => setFormData({ ...formData, type: text })}
               icon="category"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Kapasite"
               value={formData.capacity}
               onChangeText={(text: string) => setFormData({ ...formData, capacity: text })}
               icon="people"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Konum"
               value={formData.location}
               onChangeText={(text: string) => setFormData({ ...formData, location: text })}
               icon="location-on"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
             <Input
               label="Yönetici"
               value={formData.manager}
               onChangeText={(text: string) => setFormData({ ...formData, manager: text })}
               icon="person"
-              className="mb-3"
+              style={{ marginBottom: spacing.md }}
             />
-            <View className="flex-row gap-3">
+            <View style={[styles.buttonRow, { marginTop: spacing.xxl }]}>
               <Button
                 title="İptal"
                 onPress={handleCancel}
                 variant="outlined"
-                className="flex-1"
+                style={styles.button}
               />
               <Button
                 title={editMode ? 'Güncelle' : 'Ekle'}
                 onPress={handleSubmit}
                 loading={createMutation.isPending || updateMutation.isPending}
-                className="flex-1"
+                style={styles.button}
               />
             </View>
           </Card>
         </View>
       )}
 
-      <View className="px-4 mt-6 mb-6">
-        <Text className="text-lg font-bold text-gray-900 mb-3">
+      <View style={[styles.listContainer, { paddingHorizontal: spacing.lg }]}>
+        <Text style={[styles.listTitle, { color: colors.text }]}>
           Tesisler ({facilities?.length || 0})
         </Text>
 
         {isLoading ? (
-          <View className="py-8 items-center">
-            <Text className="text-gray-600">Yükleniyor...</Text>
+          <View style={styles.loadingContainer}>
+            <Text style={styles.loadingText}>Yükleniyor...</Text>
           </View>
         ) : facilities?.length > 0 ? (
           facilities.map((facility: any, index: number) => (
-            <Card key={facility.ID || index} className="p-4 mb-3">
-              <View className="flex-row items-center justify-between">
-                <View className="flex-row items-center flex-1">
-                  <View className="w-10 h-10 bg-indigo-100 rounded-full items-center justify-center">
+            <Card key={facility.ID || index} shadow="sm">
+              <View style={styles.facilityHeader}>
+                <View style={styles.facilityInfo}>
+                  <View style={[styles.facilityIcon, { backgroundColor: `${colors.primary}20`, borderRadius: borderRadius.round }]}>
                     <MaterialIcons
                       name={getFacilityIcon(facility.Type)}
                       size={20}
-                      color="#3f51b5"
+                      color={colors.primary}
                     />
                   </View>
-                  <View className="ml-3 flex-1">
-                    <Text className="font-semibold text-gray-900">{facility.Name}</Text>
-                    <Text className="text-sm text-gray-600">{facility.Type}</Text>
-                    <View className="flex-row items-center mt-1">
-                      <MaterialIcons name="people" size={14} color="#9e9e9e" />
-                      <Text className="text-xs text-gray-500 ml-1">
-                        Kapasite: {facility.Capacity}
+                  <View style={styles.facilityDetails}>
+                    <Text style={[styles.facilityName, { color: colors.text }]}>{facility.Name || facility.name || facility.facility_name || 'İsimsiz Tesis'}</Text>
+                    <Text style={[styles.facilityType, { color: colors.textSecondary }]}>{facility.Type || facility.type || facility.facility_type || '-'}</Text>
+                    <View style={styles.facilityMeta}>
+                      <MaterialIcons name="people" size={14} color={colors.border} />
+                      <Text style={[styles.facilityMetaText, { color: colors.textSecondary }]}>
+                        Kapasite: {facility.Capacity || facility.capacity || facility.max_capacity || '-'}
                       </Text>
                     </View>
-                    {facility.Location && (
-                      <View className="flex-row items-center mt-1">
-                        <MaterialIcons name="location-on" size={14} color="#9e9e9e" />
-                        <Text className="text-xs text-gray-500 ml-1">{facility.Location}</Text>
+                    {(facility.Location || facility.location) && (
+                      <View style={styles.facilityMeta}>
+                        <MaterialIcons name="location-on" size={14} color={colors.border} />
+                        <Text style={[styles.facilityMetaText, { color: colors.textSecondary }]}>{facility.Location || facility.location || '-'}</Text>
                       </View>
                     )}
                   </View>
                 </View>
-                <View className="flex-row items-center gap-2">
+                <View style={styles.facilityActions}>
                   <View
-                    className="px-2 py-1 rounded-full"
-                    style={{ backgroundColor: `${getStatusColor(facility.Status)}20` }}
+                    style={[styles.statusBadge, { backgroundColor: `${getStatusColor(facility.Status || facility.status || facility.facility_status)}20`, borderRadius: borderRadius.round }]}
                   >
                     <Text
-                      className="text-xs font-medium"
-                      style={{ color: getStatusColor(facility.Status) }}
+                      style={[styles.statusBadgeText, { color: getStatusColor(facility.Status || facility.status || facility.facility_status) }]}
                     >
-                      {facility.Status}
+                      {facility.Status || facility.status || facility.facility_status || '-'}
                     </Text>
                   </View>
-                  <TouchableOpacity onPress={() => handleEdit(facility)}>
-                    <MaterialIcons name="edit" size={20} color="#2196f3" />
+                  <TouchableOpacity onPress={() => handleEdit(facility)} activeOpacity={0.6}>
+                    <MaterialIcons name="edit" size={20} color={colors.info} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleDelete(facility)}>
-                    <MaterialIcons name="delete" size={20} color="#f44336" />
+                  <TouchableOpacity onPress={() => handleDelete(facility)} activeOpacity={0.6}>
+                    <MaterialIcons name="delete" size={20} color={colors.error} />
                   </TouchableOpacity>
                 </View>
               </View>
             </Card>
           ))
         ) : (
-          <View className="py-12 items-center">
-            <MaterialIcons name="domain" size={64} color="#d1d5db" />
-            <Text className="text-gray-500 mt-4 text-lg">Tesis bulunamadı</Text>
-            <Text className="text-gray-400 mt-2">Yeni tesis eklemek için + butonuna tıklayın</Text>
+          <View style={styles.emptyContainer}>
+            <MaterialIcons name="domain" size={64} color={colors.border} />
+            <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>Tesis bulunamadı</Text>
+            <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Yeni tesis eklemek için + butonuna tıklayın</Text>
           </View>
         )}
       </View>
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 32,
+  },
+  headerContent: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerTitle: {
+    color: 'white',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  headerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.8)',
+    marginTop: 4,
+  },
+  addButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    padding: 8,
+  },
+  formContainer: {
+    marginTop: -16,
+  },
+  cardTitle: {
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  button: {
+    flex: 1,
+  },
+  listContainer: {
+    marginTop: 24,
+    marginBottom: 24,
+  },
+  listTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 12,
+  },
+  loadingContainer: {
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  loadingText: {},
+  facilityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  facilityInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  facilityIcon: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  facilityDetails: {
+    marginLeft: 12,
+    flex: 1,
+  },
+  facilityName: {
+    fontWeight: '600',
+  },
+  facilityType: {
+    fontSize: 14,
+  },
+  facilityMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  facilityMetaText: {
+    fontSize: 12,
+    marginLeft: 4,
+  },
+  facilityActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statusBadge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  emptyContainer: {
+    paddingVertical: 48,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    marginTop: 16,
+    fontSize: 18,
+  },
+  emptySubtitle: {
+    marginTop: 8,
+  },
+});

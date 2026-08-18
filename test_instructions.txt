@@ -1,0 +1,25 @@
+PDKS Mobile Test Talimatları
+============================
+
+Test Credentials:
+- Email: admin@example.com
+- Password: GURkan5391
+
+Test Adımları:
+1. Login ekranında admin@example.com / GURkan5391 ile giriş yap
+2. Tab sayfalarını sırayla gez:
+   - Anasayfa (Dashboard)
+   - Devam (Attendance)
+   - Çalışan (Employees)
+   - İzin (Leave)
+   - Profil (Profile)
+   - Diğer (Other)
+3. Her sayfada scroll yap ve butonları test et
+4. Diğer sayfalara eriş (payment, projects vb.)
+5. Her crash sonrası logcat logları kaydedilecek
+
+Test sırasında lütfen:
+- Her sayfada en az 10 saniye kal
+- Butonlara tıkla
+- Formları doldurmayı dene
+- Crash olursa bildir

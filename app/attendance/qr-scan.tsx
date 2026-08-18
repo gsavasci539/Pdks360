@@ -5,9 +5,11 @@ import { CameraView, Camera } from 'expo-camera';
 import { MaterialIcons } from '@expo/vector-icons';
 import { attendanceAPI } from '@/services/api';
 import * as Location from 'expo-location';
+import { useTheme } from '@/components/ui/ThemeProvider';
 
 export default function QRScanScreen() {
   const router = useRouter();
+  const { colors, spacing, borderRadius } = useTheme();
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [scanned, setScanned] = useState(false);
   const [facing, setFacing] = useState<'back' | 'front'>('back');
@@ -36,7 +38,7 @@ export default function QRScanScreen() {
         });
       }
     } catch (error) {
-      console.error('Location error:', error);
+      // Silent fail - location error
     }
   };
 
@@ -84,19 +86,20 @@ export default function QRScanScreen() {
 
   if (hasPermission === null) {
     return (
-      <View style={styles.container}>
-        <Text>Kamera izni isteniyor...</Text>
+      <View style={[styles.container, { backgroundColor: 'black' }]}>
+        <Text style={{ color: 'white' }}>Kamera izni isteniyor...</Text>
       </View>
     );
   }
 
   if (hasPermission === false) {
     return (
-      <View style={styles.container}>
-        <Text style={styles.message}>Kamera izni gerekli</Text>
+      <View style={[styles.container, { backgroundColor: 'black' }]}>
+        <Text style={[styles.message, { color: 'white' }]}>Kamera izni gerekli</Text>
         <TouchableOpacity
-          style={styles.button}
+          style={{ backgroundColor: colors.primary, borderRadius: borderRadius.lg, paddingHorizontal: spacing.xl, paddingVertical: spacing.md, marginTop: spacing.xl }}
           onPress={requestCameraPermission}
+          activeOpacity={0.6}
         >
           <Text style={styles.buttonText}>İzin İste</Text>
         </TouchableOpacity>
@@ -105,7 +108,7 @@ export default function QRScanScreen() {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: 'black' }]}>
       <CameraView
         style={styles.camera}
         facing={facing}
@@ -115,14 +118,15 @@ export default function QRScanScreen() {
         }}
       >
         <View style={styles.overlay}>
-          <View style={styles.scanArea} />
+          <View style={[styles.scanArea, { borderColor: 'white', borderRadius: borderRadius.lg }]} />
         </View>
       </CameraView>
 
       <View style={styles.controls}>
         <TouchableOpacity
-          style={styles.controlButton}
+          style={[styles.controlButton, { borderRadius: borderRadius.round }]}
           onPress={() => setFacing(facing === 'back' ? 'front' : 'back')}
+          activeOpacity={0.6}
         >
           <MaterialIcons name="flip-camera-ios" size={32} color="white" />
         </TouchableOpacity>
@@ -137,8 +141,9 @@ export default function QRScanScreen() {
         )}
 
         <TouchableOpacity
-          style={styles.controlButton}
+          style={[styles.controlButton, { borderRadius: borderRadius.round }]}
           onPress={() => router.back()}
+          activeOpacity={0.6}
         >
           <MaterialIcons name="close" size={32} color="white" />
         </TouchableOpacity>
@@ -154,7 +159,6 @@ export default function QRScanScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'black',
   },
   camera: {
     flex: 1,
@@ -168,8 +172,6 @@ const styles = StyleSheet.create({
     width: 250,
     height: 250,
     borderWidth: 2,
-    borderColor: 'white',
-    borderRadius: 12,
     backgroundColor: 'transparent',
   },
   controls: {
@@ -184,7 +186,6 @@ const styles = StyleSheet.create({
   controlButton: {
     width: 56,
     height: 56,
-    borderRadius: 28,
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -202,17 +203,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   message: {
-    color: 'white',
     fontSize: 18,
     textAlign: 'center',
     marginHorizontal: 20,
-  },
-  button: {
-    backgroundColor: '#2196f3',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-    marginTop: 20,
   },
   buttonText: {
     color: 'white',
